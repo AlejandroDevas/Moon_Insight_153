@@ -2,7 +2,7 @@ import { setLocale, t } from '../i18n.js';
 import { icon } from './icons.js';
 import { nextQualityMode } from '../scene/quality.js';
 import { buildUrlSearch } from '../urlState.js';
-import { attachMenu } from './menu.js';
+import { attachMenu, attachPopover } from './menu.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -118,15 +118,27 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     audioCue?.setVolume?.(next);
   });
 
-  // two groups with a thin divider between them: what the 3D view shows, and the sound
+  // two icon buttons that open small panels: the view options (eye) and the sound (speaker)
+  const volumeText = el('span');
+  const volumeRow = el('label', 'tb-pop-row');
+  volumeRow.append(volumeText, volume);
+  function popover(testId, iconName, ...children) {
+    const wrap = el('div', 'topbar-pop');
+    const trigger = el('button', 'tb-button tb-pop-button');
+    trigger.type = 'button';
+    trigger.dataset.testid = testId;
+    trigger.append(icon(iconName), icon('chevron'));
+    const panel = el('div', 'tb-pop');
+    panel.setAttribute('role', 'group');
+    panel.append(...children);
+    wrap.append(trigger, panel);
+    attachPopover({ trigger, panel });
+    return { wrap, trigger, panel };
+  }
+  const viewPop = popover('view-menu', 'eyeBubble', view.button, lroc.button, shadow.button);
+  const audioPop = popover('audio-menu', 'speaker', volumeRow, sound.button);
   const tools = el('div', 'topbar-tools');
-  const viewGroup = el('div', 'tb-group');
-  viewGroup.setAttribute('role', 'group');
-  viewGroup.append(view.button, lroc.button, shadow.button);
-  const soundGroup = el('div', 'tb-group');
-  soundGroup.setAttribute('role', 'group');
-  soundGroup.append(volume, sound.button);
-  tools.append(viewGroup, soundGroup);
+  tools.append(viewPop.wrap, audioPop.wrap);
 
   // drop-down menu
   const menuWrap = el('div', 'topbar-menu');
@@ -193,8 +205,14 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   function refresh(state) {
     document.documentElement.lang = state.locale;
     kicker.textContent = t('app.kicker');
-    viewGroup.setAttribute('aria-label', t('ui.groupView'));
-    soundGroup.setAttribute('aria-label', t('ui.groupSound'));
+    viewPop.panel.setAttribute('aria-label', t('ui.groupView'));
+    audioPop.panel.setAttribute('aria-label', t('ui.groupSound'));
+    for (const [pop, key] of [[viewPop, 'ctl.view'], [audioPop, 'ctl.audio']]) {
+      pop.trigger.setAttribute('aria-label', t(key));
+      pop.trigger.title = t(key);
+    }
+    audioPop.trigger.classList.toggle('is-on', Boolean(state.soundEnabled));
+    volumeText.textContent = t('ctl.volume');
     title.textContent = t('app.title');
     locale.setAttribute('aria-label', t('ctl.language'));
     if (locale.value !== state.locale) locale.value = state.locale;

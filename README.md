@@ -230,7 +230,7 @@ Los kernels SPICE (`de421.bsp`, `moon_pa_de421_1900-2050.bpc`, `moon_080317.tf`,
 | Horizonte lejano | [DEM LOLA regional de 80 m/píxel, 80–90° S (PGDA)](https://pgda.gsfc.nasa.gov/products/90) | Se combina con cada DEM local de 5 m |
 | Efemérides | [Skyfield](https://rhodesmill.org/skyfield/planetary.html) con kernels SPICE de NAIF/JPL | Validadas contra [JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) |
 | Imagen del suelo | LROC NAC, mosaico del polo sur | NASA/GSFC/Arizona State University; `data-pipeline/lunarnav/lroc.py` |
-| Textura de la Luna (pantalla de inicio) | `web/public/inicio/moon.jpg` (2048 × 1024, escala de grises) | **Origen y licencia por documentar**: la subió un integrante del equipo sin indicar la fuente; hay que confirmarla y anotarla aquí antes de la entrega |
+| Textura de la Luna (pantalla de inicio) | `web/public/inicio/moon.jpg` (4096 × 2048, color) | NASA/GSFC/Scientific Visualization Studio, [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), mapa `lroc_color_poles_4k` (LROC, con las latitudes polares rellenadas); convertido a JPG |
 | Rover | NASA 3D Resources, *Mars 2020 Perseverance Rover* | NASA/JPL-Caltech; `web/public/models/README.md` |
 | Módulo de aterrizaje | NASA 3D Resources, *Apollo Lunar Module* | `web/public/models/README.md` |
 | Tierra | NASA Earth Observatory, *Blue Marble: Next Generation* | Recoloreado el océano; `web/public/textures/README.md` |
@@ -294,7 +294,6 @@ No se usó ChatGPT ni otras herramientas de IA. Estas herramientas se usaron par
 ## Ideas y pendiente
 
 - Sonido: si algún efecto o la música no convencen sintetizados, se pueden añadir pistas CC0 (Kenney, OpenGameArt, Freesound); cada archivo exigiría guardar su licencia y origen en `web/public/audio/LICENSES.md` y, si es CC BY, un crédito visible (checklist en `docs/investigacion-audio.md`).
-- Documentar el origen y la licencia de `web/public/inicio/moon.jpg` (ver Créditos).
 - Un módulo `web/src/ui/uxEnhance.js` que el `main.js` subido a GitHub importaba no llegó al repositorio; se quitó ese import para que la aplicación compile. Si existe en el equipo de quien lo escribió, hay que subirlo y volver a llamarlo desde `main.js`.
 - Aplicar el mosaico LROC NAC a 1 m/px (teselas de 2–3 GB; haría falta además quitar las sombras de 2010) o usar un producto con iluminación uniforme; hoy solo se usan sus vistas previas de ~32 m.
 - Un modelo de rover lunar: NASA 3D Resources no ofrece un LRV en GLB, y el rover actual es el de Marte.

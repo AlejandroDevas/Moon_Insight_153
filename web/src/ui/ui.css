@@ -322,3 +322,18 @@ html, body { height: 100%; overflow: hidden; }
   .pb-speed-button .icon-chevron { display: none; }
   .pb-speed-button { padding: 0 7px; }
 }
+
+/* Top bar: the eye (view) and speaker (sound) panels */
+.topbar-pop { position: relative; flex: none; }
+.tb-pop-button .tb-label { display: none; }
+.tb-pop-button.is-on { border-color: var(--sun); color: var(--sun); }
+.tb-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; gap: 8px; min-width: 250px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.tb-pop[hidden] { display: none; }
+.tb-pop .tb-button { justify-content: flex-start; width: 100%; }
+.tb-pop .tb-label { display: inline !important; }
+.tb-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.tb-pop .tb-volume { display: inline-block !important; width: 130px !important; margin: 0 !important; opacity: 1 !important; }
+@media (max-width: 720px) {
+  .tb-pop { min-width: min(250px, calc(100vw - 16px)); }
+  .topbar-tools .topbar-pop:first-child .tb-pop { right: auto; left: 0; }
+}

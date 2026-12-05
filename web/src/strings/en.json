@@ -188,14 +188,14 @@
   "tutorial.locale.text": "Switches the whole page between Spanish (ES) and English (EN).",
   "tutorial.site.title": "Site",
   "tutorial.site.text": "Pick one of the nine areas near the Moon's south pole. The 3D scene and all the data change to the place you choose.",
-  "tutorial.view.title": "Free view / Follow the rover",
-  "tutorial.view.text": "In free view you drag to look around and use the wheel to zoom. “Follow the rover” puts the camera back behind the rover.",
+  "tutorial.view.title": "View",
+  "tutorial.view.text": "This button opens the options for how the scene looks: Free view or Follow the rover, the LROC image (real ground colors) and Brighten shadows. They only change how it looks, not the data.",
   "tutorial.lroc.title": "LROC image",
   "tutorial.lroc.text": "Paints the ground with the light and dark patches seen in real photos from NASA's LRO probe. Turn it off to see the relief alone. Not available at Nobile Rim 1, Nobile Rim 2 or Leibnitz Beta Plateau.",
   "tutorial.shadows.title": "Lighten shadows",
   "tutorial.shadows.text": "At the south pole the Sun sits almost on the horizon and shadows are very dark. This button lightens them so you can see what they hide. It only changes how things look, not the data.",
-  "tutorial.sound.title": "Sound",
-  "tutorial.sound.text": "It starts off. Turn it on to hear a radio call when you reach a sign, a click when you press buttons, and a cue when the site's verdict changes.",
+  "tutorial.sound.title": "Audio",
+  "tutorial.sound.text": "This button opens the volume and the sound switch. It starts off: when on, you hear a radio call at a sign, a click on buttons and a tone when the verdict changes.",
   "tutorial.volume.title": "Volume",
   "tutorial.volume.text": "Turns all the sound up or down: the music, the radio and the rover motor. You only hear it when sound is on.",
   "tutorial.game.title": "Game: Lunar Rescue Mission",
@@ -247,5 +247,7 @@
   "scene.loadingPercent": "Loading this site’s terrain… {percent}%",
   "scene.loadFailed": "Could not load the terrain of “{name}”. Check your connection.",
   "scene.retry": "Try again",
-  "compass.dist": "{dist} m"
+  "compass.dist": "{dist} m",
+  "ctl.view": "View",
+  "ctl.audio": "Audio"
 }

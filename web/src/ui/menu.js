@@ -82,3 +82,33 @@ export function attachMenu({ trigger, menu, onOpenChange }) {
     },
   };
 }
+
+/**
+ * A small panel opened by a button (a group of toggles and sliders). Escape or a click outside closes it;
+ * Tab moves through its controls and closes it when the focus leaves. Call it once the button is in its wrapper.
+ * @param {{trigger: HTMLElement, panel: HTMLElement}} options
+ */
+export function attachPopover({ trigger, panel }) {
+  const wrap = trigger.parentElement;
+  panel.hidden = true;
+  trigger.setAttribute('aria-haspopup', 'true');
+  trigger.setAttribute('aria-expanded', 'false');
+  const set = (open) => {
+    panel.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+  };
+  trigger.addEventListener('click', () => set(panel.hidden));
+  document.addEventListener('pointerdown', (event) => {
+    if (!panel.hidden && !wrap.contains(event.target)) set(false);
+  });
+  wrap.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !panel.hidden) {
+      event.stopPropagation();
+      set(false);
+      trigger.focus();
+    }
+  });
+  wrap.addEventListener('focusout', (event) => {
+    if (!panel.hidden && event.relatedTarget && !wrap.contains(event.relatedTarget)) set(false);
+  });
+}

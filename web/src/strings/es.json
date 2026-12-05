@@ -188,14 +188,14 @@
   "tutorial.locale.text": "Cambia toda la página entre español (ES) e inglés (EN).",
   "tutorial.site.title": "Sitio",
   "tutorial.site.text": "Elige una de las nueve zonas del polo sur de la Luna. La escena 3D y todos los datos cambian al lugar elegido.",
-  "tutorial.view.title": "Vista libre / Seguir al robot",
-  "tutorial.view.text": "Con la vista libre arrastras para mirar alrededor y usas la rueda para acercar. «Seguir al robot» vuelve a la cámara que va detrás del rover.",
+  "tutorial.view.title": "Vista",
+  "tutorial.view.text": "Este botón abre las opciones para ver la escena: Vista libre o Seguir al robot, la imagen LROC (colores reales del suelo) y Aclarar sombras. Solo cambian cómo se ve, no los datos.",
   "tutorial.lroc.title": "Imagen LROC",
   "tutorial.lroc.text": "Pinta el suelo con las manchas claras y oscuras que se ven en las fotos reales de la sonda LRO de la NASA. Apágalo para ver solo el relieve. No está disponible en Nobile Rim 1, Nobile Rim 2 ni Leibnitz Beta Plateau.",
   "tutorial.shadows.title": "Aclarar sombras",
   "tutorial.shadows.text": "En el polo sur el Sol está casi a ras del horizonte y las sombras son muy negras. Este botón las aclara para que veas lo que esconden. Solo cambia cómo se ve, no los datos.",
-  "tutorial.sound.title": "Sonido",
-  "tutorial.sound.text": "Empieza apagado. Si lo activas, suena una llamada de radio al llegar a un cartel, un clic al pulsar los botones y una señal cuando cambia el veredicto del sitio.",
+  "tutorial.sound.title": "Audio",
+  "tutorial.sound.text": "Este botón abre el volumen y el interruptor del sonido. Empieza apagado: si lo activas, suena una llamada de radio al llegar a un cartel, un clic al pulsar los botones y una señal cuando cambia el veredicto.",
   "tutorial.volume.title": "Volumen",
   "tutorial.volume.text": "Sube o baja el volumen de todo el sonido: la música, la radio y el motor del rover. Solo se oye si el sonido está activado.",
   "tutorial.game.title": "Juego: Misión Rescate Lunar",
@@ -247,5 +247,7 @@
   "scene.loadingPercent": "Cargando el terreno de este sitio… {percent} %",
   "scene.loadFailed": "No se pudo cargar el terreno de «{name}». Comprueba la conexión.",
   "scene.retry": "Reintentar",
-  "compass.dist": "{dist} m"
+  "compass.dist": "{dist} m",
+  "ctl.view": "Vista",
+  "ctl.audio": "Audio"
 }

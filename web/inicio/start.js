@@ -22,8 +22,8 @@ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.05,2000);
 const resize=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};addEventListener('resize',resize);resize();
 {const a=[];for(let i=0;i<1500;i++){const u=Math.random()*2-1,t=Math.random()*6.2832,q=Math.sqrt(1-u*u);a.push(q*Math.cos(t)*600,u*600,q*Math.sin(t)*600);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false})));}
-const tex=new THREE.TextureLoader().load('./moon.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-const R=10,mg=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(R,96,64),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
+const tex=new THREE.TextureLoader().load('./moon.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
+const R=10,mg=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(R,160,96),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
 mg.add(moon);sc.add(mg);const dl=new THREE.DirectionalLight(0xffffff,3.2);dl.position.set(30,12,40);sc.add(dl,new THREE.AmbientLight(0xdbe4ff,.5));
 /* Misma convención de la textura: longitud 0 en +x, el este hacia -z */
 const ll=(la,lo)=>{const f=(90-la)*Math.PI/180,t=(lo+180)*Math.PI/180;return new THREE.Vector3(-Math.sin(f)*Math.cos(t),Math.cos(f),Math.sin(f)*Math.sin(t));};
