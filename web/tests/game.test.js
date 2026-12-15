@@ -65,13 +65,12 @@ describe('the game button in the top bar', () => {
     expect(window.localStorage.getItem('inside-moon-153.lang')).toBe('en'); // and remembers it
   });
 
-  test('the tutorial explains it, and also the volume slider, each pointing at its control', () => {
+  test('the tutorial explains it, and also the audio button, each pointing at its control', () => {
     mount();
     const ids = TUTORIAL_STEPS.map((step) => step.id);
     expect(ids).toContain('game');
-    expect(ids).toContain('volume');
-    expect(ids.indexOf('volume')).toBeLessThan(ids.indexOf('sound'));
-    for (const id of ['game', 'volume']) {
+    expect(ids).toContain('sound');
+    for (const id of ['game', 'sound']) {
       const { target } = TUTORIAL_STEPS.find((step) => step.id === id);
       expect(document.querySelector(target), id).not.toBeNull();
     }

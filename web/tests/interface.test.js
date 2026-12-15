@@ -80,10 +80,12 @@ describe('top bar', () => {
     expect(bar.lastElementChild.className).toContain('topbar-menu');
   });
 
-  test('the volume slider sits in the top bar, just left of the sound button', () => {
+  test('the volume slider sits in the audio panel, just before the sound button', () => {
     setup();
-    const tools = [...q('sound-toggle').parentElement.children];
-    expect(tools.indexOf(q('volume'))).toBe(tools.indexOf(q('sound-toggle')) - 1);
+    const panel = q('sound-toggle').parentElement;
+    expect(panel.className).toContain('tb-pop');
+    expect(panel.children[0].contains(q('volume'))).toBe(true);
+    expect(panel.children[1]).toBe(q('sound-toggle'));
     expect(q('volume').type).toBe('range');
     expect(q('volume').getAttribute('aria-label')).toBe('Volumen');
   });
