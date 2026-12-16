@@ -138,7 +138,24 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   const viewPop = popover('view-menu', 'eyeBubble', view.button, lroc.button, shadow.button);
   const audioPop = popover('audio-menu', 'speaker', volumeRow, sound.button);
   const tools = el('div', 'topbar-tools');
-  tools.append(viewPop.wrap, audioPop.wrap);
+  const fullscreen = el('button', 'tb-button tb-fullscreen');
+  fullscreen.type = 'button';
+  fullscreen.dataset.testid = 'fullscreen-toggle';
+  fullscreen.hidden = !document.fullscreenEnabled; // some browsers do not allow it
+  fullscreen.addEventListener('click', () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    request?.catch?.(() => {});
+  });
+  function syncFullscreen() {
+    const on = Boolean(document.fullscreenElement);
+    fullscreen.replaceChildren(icon(on ? 'fullscreenExit' : 'fullscreen'));
+    const label = t(on ? 'ui.exitFullscreen' : 'ui.fullscreen');
+    fullscreen.setAttribute('aria-label', label);
+    fullscreen.title = label;
+    fullscreen.setAttribute('aria-pressed', String(on));
+  }
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  tools.append(viewPop.wrap, audioPop.wrap, fullscreen);
 
   // drop-down menu
   const menuWrap = el('div', 'topbar-menu');
@@ -213,6 +230,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     }
     audioPop.trigger.classList.toggle('is-on', Boolean(state.soundEnabled));
     volumeText.textContent = t('ctl.volume');
+    syncFullscreen();
     title.textContent = t('app.title');
     locale.setAttribute('aria-label', t('ctl.language'));
     if (locale.value !== state.locale) locale.value = state.locale;

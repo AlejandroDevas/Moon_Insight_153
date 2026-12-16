@@ -228,7 +228,21 @@ export function createPlayBar(store, sites, playback) {
 
   const tools = el('div', 'pb-tools');
   tools.append(eventsWrap, rangeWrap, speedWrap);
-  bar.append(transport, seekWrap, tools);
+  // the bar starts folded (the play button and a small tab with the date); the tab opens the rest
+  const tab = el('button', 'pb-button pb-tab');
+  tab.type = 'button';
+  tab.dataset.testid = 'timebar-toggle';
+  tab.setAttribute('aria-expanded', 'false');
+  const tabText = el('span', 'pb-tab-text');
+  tab.append(tabText, icon('chevron'));
+  bar.classList.add('is-folded');
+  tab.addEventListener('click', () => {
+    const open = bar.classList.contains('is-folded');
+    bar.classList.toggle('is-folded', !open);
+    bar.classList.toggle('is-open', open);
+    tab.setAttribute('aria-expanded', String(open));
+  });
+  bar.append(transport, seekWrap, tools, tab);
 
   let marksKey = null;
 
@@ -273,6 +287,9 @@ export function createPlayBar(store, sites, playback) {
     slider.style.setProperty('--progress', `${span > 0 ? ((index - min) / span) * 100 : 0}%`);
     const label = formatMoment(a.timeMs);
     moment.textContent = label;
+    tabText.textContent = label;
+    tab.setAttribute('aria-label', t('player.timebar'));
+    tab.title = t('player.timebar');
     slider.setAttribute('aria-label', t('player.seek'));
     slider.setAttribute('aria-valuetext', label);
     drawMarks(eph, win);
