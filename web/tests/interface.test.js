@@ -493,3 +493,24 @@ describe('top bar groups', () => {
     expect(sound.getAttribute('aria-label')).toBe('Sonido');
   });
 });
+
+describe('full screen button and folded time bar', () => {
+  test('the full screen button is in the top bar with an accessible name', () => {
+    setup();
+    expect(q('fullscreen-toggle').getAttribute('aria-label')).toBe(es['ui.fullscreen']);
+    expect(q('fullscreen-toggle').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('the time bar starts folded and its tab opens and folds it', () => {
+    setup();
+    const bar = document.querySelector('.playbar');
+    expect(bar.classList.contains('is-folded')).toBe(true);
+    expect(q('timebar-toggle').getAttribute('aria-expanded')).toBe('false');
+    q('timebar-toggle').click();
+    expect(bar.classList.contains('is-open')).toBe(true);
+    expect(q('timebar-toggle').getAttribute('aria-expanded')).toBe('true');
+    q('timebar-toggle').click();
+    expect(bar.classList.contains('is-folded')).toBe(true);
+  });
+});
+
