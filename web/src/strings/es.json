@@ -249,5 +249,8 @@
   "scene.retry": "Reintentar",
   "compass.dist": "{dist} m",
   "ctl.view": "Vista",
-  "ctl.audio": "Audio"
+  "ctl.audio": "Audio",
+  "ui.fullscreen": "Pantalla completa",
+  "ui.exitFullscreen": "Salir de pantalla completa",
+  "player.timebar": "Línea de tiempo"
 }

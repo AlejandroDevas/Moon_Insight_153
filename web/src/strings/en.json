@@ -249,5 +249,8 @@
   "scene.retry": "Try again",
   "compass.dist": "{dist} m",
   "ctl.view": "View",
-  "ctl.audio": "Audio"
+  "ctl.audio": "Audio",
+  "ui.fullscreen": "Full screen",
+  "ui.exitFullscreen": "Exit full screen",
+  "player.timebar": "Timeline"
 }
