@@ -27,12 +27,16 @@ const tex=new THREE.TextureLoader().load('./moon.jpg');tex.colorSpace=THREE.SRGB
 const nrm=new THREE.TextureLoader().load('./moon_normal.jpg');nrm.anisotropy=rd.capabilities.getMaxAnisotropy();
 const R=10,mg=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(R,160,96),new THREE.MeshStandardMaterial({map:tex,normalMap:nrm,normalScale:new THREE.Vector2(1.2,1.2),roughness:1}));
 mg.add(moon);
-/* Casquete del polo sur (85°S–90°S): textura en proyección polar estereográfica con el relieve LOLA de 20 m, sin el estiramiento de los polos del mapa rectangular */
-{const Rp=R*1.0006,ext=151.68,Rm=1737.4,span=2*Math.atan(ext/(2*Rm)),geo=new THREE.SphereGeometry(Rp,192,28,0,Math.PI*2,Math.PI-span,span),P=geo.attributes.position,uv=geo.attributes.uv;
- for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),la=Math.asin(Math.max(-1,Math.min(1,y/Rp))),lo=Math.atan2(z,-x)-Math.PI,c=la+Math.PI/2,r=Math.min(1,2*Rm*Math.tan(c/2)/ext);
-  uv.setXY(i,.5+.5*r*Math.sin(lo),.5+.5*r*Math.cos(lo));}
- const L=new THREE.TextureLoader(),ct=L.load('./polo_sur_color.jpg'),cn=L.load('./polo_sur_normal.jpg');ct.colorSpace=THREE.SRGBColorSpace;ct.anisotropy=cn.anisotropy=rd.capabilities.getMaxAnisotropy();
- const cap=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:ct,normalMap:cn,normalScale:new THREE.Vector2(1.2,1.2),roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mg.add(cap);}
+/* Casquetes del polo sur en proyección polar estereográfica (sin el estiramiento del mapa rectangular):
+   grande de 45°S al polo (mosaico LROC WAC) y pequeño de 85°S al polo (relieve LOLA de 20 m) */
+{const Rm=1737.4,L=new THREE.TextureLoader(),an=rd.capabilities.getMaxAnisotropy(),V2=new THREE.Vector2(1.2,1.2);
+ const capa=(ext,rf,off,cf,nf)=>{const Rp=R*rf,span=2*Math.atan(ext/(2*Rm)),geo=new THREE.SphereGeometry(Rp,192,40,0,Math.PI*2,Math.PI-span,span),P=geo.attributes.position,uv=geo.attributes.uv;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),la=Math.asin(Math.max(-1,Math.min(1,y/Rp))),lo=Math.atan2(z,-x)-Math.PI,c=la+Math.PI/2,r=Math.min(1,2*Rm*Math.tan(c/2)/ext);
+   uv.setXY(i,.5+.5*r*Math.sin(lo),.5+.5*r*Math.cos(lo));}
+  const ct=L.load(cf),cn=L.load(nf);ct.colorSpace=THREE.SRGBColorSpace;ct.anisotropy=cn.anisotropy=an;
+  mg.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:ct,normalMap:cn,normalScale:V2,roughness:1,polygonOffset:true,polygonOffsetFactor:off,polygonOffsetUnits:off})));};
+ capa(1439.293,1.0006,-2,'./capa_color.jpg','./capa_normal.jpg');
+ capa(151.68,1.0009,-4,'./polo_sur_color.jpg','./polo_sur_normal.jpg');}
 sc.add(mg);const dl=new THREE.DirectionalLight(0xffffff,3.2);dl.position.set(30,12,40);sc.add(dl,new THREE.AmbientLight(0xdbe4ff,.5));
 /* Misma convención de la textura: longitud 0 en +x, el este hacia -z */
 const ll=(la,lo)=>{const f=(90-la)*Math.PI/180,t=(lo+180)*Math.PI/180;return new THREE.Vector3(-Math.sin(f)*Math.cos(t),Math.cos(f),Math.sin(f)*Math.sin(t));};
