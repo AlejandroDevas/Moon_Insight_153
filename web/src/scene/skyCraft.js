@@ -68,14 +68,26 @@ export function skyDirection(latDeg, lonDeg, positionKm) {
   return { x: e, y: u, z: -n, elDeg: Math.asin(Math.max(-1, Math.min(1, u))) / RAD, distanceKm };
 }
 
+/**
+ * LRO circles the Moon every 118 minutes, so at the app's slowest playback speeds it would flash across the
+ * sky in a fraction of a second. Its clock therefore runs this many times slower than the scenario's, which
+ * makes a pass last a few seconds; the label says so. Gateway's 6.6-day orbit needs no slowing down.
+ */
+export const LRO_SLOWDOWN = 120;
+
+/** The time at which a craft is drawn, given the scenario time and how much slower than it the craft moves. */
+export function craftTime(timeMs, slowdown) {
+  return EPOCH_MS + (timeMs - EPOCH_MS) / slowdown;
+}
+
 const CRAFT = [
-  { key: 'lro', position: lroPosition, angularDeg: 0.9, name: 'nasa-lro' },
-  { key: 'gateway', position: gatewayPosition, angularDeg: 1.3, name: 'nasa-gateway' },
+  { key: 'lro', position: lroPosition, slowdown: LRO_SLOWDOWN, angularDeg: 0.9, name: 'nasa-lro' },
+  { key: 'gateway', position: gatewayPosition, slowdown: 1, angularDeg: 1.3, name: 'nasa-gateway' },
 ];
 
 function labelTexture(title, note) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
+  canvas.width = 768;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -84,10 +96,10 @@ function labelTexture(title, note) {
   ctx.shadowBlur = 8;
   ctx.fillStyle = '#f2f4fa';
   ctx.font = '600 44px system-ui, sans-serif';
-  ctx.fillText(title, 256, 56);
+  ctx.fillText(title, 384, 56);
   ctx.fillStyle = '#c9d2e6';
   ctx.font = '28px system-ui, sans-serif';
-  ctx.fillText(note, 256, 100);
+  ctx.fillText(note, 384, 100);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -118,7 +130,7 @@ export function addSkyCraft({ world, site, isCurrent, onChange, getTime, urls })
     item.group.visible = false;
     item.group.name = craft.name;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-    sprite.scale.set(sizeM * 4, sizeM, 1);
+    sprite.scale.set(sizeM * 6, sizeM, 1);
     sprite.position.y = -sizeM * 0.95;
     item.group.add(sprite);
     item.label = sprite;
@@ -148,7 +160,7 @@ export function addSkyCraft({ world, site, isCurrent, onChange, getTime, urls })
 
   function update(timeMs) {
     for (const item of items) {
-      const dir = skyDirection(lat, lon, item.craft.position(timeMs));
+      const dir = skyDirection(lat, lon, item.craft.position(craftTime(timeMs, item.craft.slowdown)));
       const visible = dir.elDeg > 0.5;
       item.group.visible = visible;
       if (!visible) continue;
@@ -161,7 +173,7 @@ export function addSkyCraft({ world, site, isCurrent, onChange, getTime, urls })
   function refreshTexts() {
     for (const item of items) {
       item.label.material.map?.dispose();
-      item.label.material.map = labelTexture(t(`scene.craft.${item.craft.key}`), t('scene.craft.note'));
+      item.label.material.map = labelTexture(t(`scene.craft.${item.craft.key}`), t(item.craft.slowdown > 1 ? 'scene.craft.noteSlow' : 'scene.craft.note', { x: item.craft.slowdown }));
       item.label.material.needsUpdate = true;
     }
   }
