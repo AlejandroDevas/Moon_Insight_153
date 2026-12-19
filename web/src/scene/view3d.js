@@ -10,6 +10,7 @@ import { createInput } from './input.js';
 import { createDust } from './dust.js';
 import { loadEarthImage } from './earthTexture.js';
 import { addDecor } from './decor.js';
+import { addSkyCraft } from './skyCraft.js';
 import { buildPoiMarkers, createPoiTags } from './poiTags.js';
 import { findPois } from './pois.js';
 import { createRobotMesh, loadNasaRover } from './robotMesh.js';
@@ -149,6 +150,7 @@ export function mountScene(container, store, sites, audioCue = null) {
   let siteId = null;
   let site = null;
   let world = null;
+  let skyCraft = null; // LRO and Gateway in the sky of the current site
   let robot = null;
   let signOpen = false;
   let shownBlockReason = null;
@@ -195,6 +197,8 @@ export function mountScene(container, store, sites, audioCue = null) {
     const loadStart = performance.now();
     if (world) {
       world.scene.remove(robotMesh);
+      skyCraft?.dispose();
+      skyCraft = null;
       world.dispose();
     }
     siteId = id;
@@ -238,6 +242,17 @@ export function mountScene(container, store, sites, audioCue = null) {
       modelUrl: `${import.meta.env.BASE_URL}models/apollo-lunar-module.glb`,
       sevUrl: `${import.meta.env.BASE_URL}models/space-exploration-vehicle.glb`,
     });
+    skyCraft = addSkyCraft({
+      world,
+      site,
+      isCurrent: () => world === decorWorld,
+      onChange: () => invalidate(),
+      getTime: () => store.get().scenarios.A.timeMs,
+      urls: {
+        lro: `${import.meta.env.BASE_URL}models/lro-orbiter.glb`,
+        gateway: `${import.meta.env.BASE_URL}models/gateway-core.glb`,
+      },
+    });
     slopeLimitDeg = plan.limitDeg;
     setRobot(plan.x, plan.z, plan.headingDeg);
     routeEl.hidden = plan.reachable;
@@ -261,6 +276,7 @@ export function mountScene(container, store, sites, audioCue = null) {
   function applySky() {
     lastSky = skyAt(site, store.get().scenarios.A.timeMs);
     world.updateSky(lastSky, store.get().scenarios.A.timeMs);
+    skyCraft?.update(store.get().scenarios.A.timeMs);
     skyReadout.update(site, lastSky);
     updateBodyMarkers();
     invalidate(true);
@@ -288,6 +304,7 @@ export function mountScene(container, store, sites, audioCue = null) {
       ...(viewMode === 'free' ? [el('span', 'scene-help-more', ` · ${t('scene.helpFree')}`)] : []),
     );
     compass.refreshTexts();
+    skyCraft?.refreshTexts();
     touch?.refreshTexts();
     minimap.refreshTexts();
     shownBlockReason = null; // the warning text is rebuilt on the next frame in the new language
@@ -524,6 +541,7 @@ export function mountScene(container, store, sites, audioCue = null) {
       audioCue?.dispose();
       controls?.dispose();
       robotMesh.removeFromParent();
+      skyCraft?.dispose();
       world.dispose();
       robotMesh.traverse((object) => {
         object.geometry?.dispose();
