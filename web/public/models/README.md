@@ -25,3 +25,7 @@ All three come from NASA 3D Resources ([NASA-3D-Resources on GitHub](https://git
 - `gateway-core.glb` (1.4 MB; original 66.2 MB, mostly 4K textures, now 512 px). The Gateway core module, shown orbiting on the start screen. Gateway follows a near-rectilinear halo orbit (NRHO) that passes close to the lunar north pole and dwells far above the south pole, which is why it suits south-polar missions. Its size and orbit on the start screen are schematic.
 - `lro-orbiter.glb` (191 KB; original 2.9 MB). The Lunar Reconnaissance Orbiter, whose cameras and laser altimeter produced the polar maps used on the start screen. Shown orbiting on a polar orbit, with its size greatly exaggerated.
 - `lro-orbiter-detailed.glb` (228 KB; original 640 KB, simplified to about 15 % of its triangles). A second, untextured, higher-detail LRO model. It is shipped but not loaded by the page; swap it in `inicio/start.js` if you prefer it.
+
+## In the game (site view)
+
+`src/scene/skyCraft.js` draws LRO and Gateway in the sky of the chosen site, moving with the scenario's time, with a label. They are NOT real positions: the orbits are illustrative Keplerian shapes (LRO polar, 100 km up; Gateway 3,000 x 70,000 km with perilune over the north pole, period 6.56 days), and the models are enlarged to about 1 degree across because the real craft are far too small to see from the ground. The Space Exploration Vehicle stands on the ground about 15 m from the lander (`src/scene/decor.js`).
