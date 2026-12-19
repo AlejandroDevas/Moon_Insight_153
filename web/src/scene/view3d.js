@@ -236,6 +236,7 @@ export function mountScene(container, store, sites, audioCue = null) {
       isCurrent: () => world === decorWorld,
       onChange: () => invalidate(true),
       modelUrl: `${import.meta.env.BASE_URL}models/apollo-lunar-module.glb`,
+      sevUrl: `${import.meta.env.BASE_URL}models/space-exploration-vehicle.glb`,
     });
     slopeLimitDeg = plan.limitDeg;
     setRobot(plan.x, plan.z, plan.headingDeg);

@@ -161,3 +161,49 @@ export async function loadApolloModule(url, decoderPath = `${import.meta.env.BAS
     draco?.dispose();
   }
 }
+
+/**
+ * Load a NASA GLB (Draco-compressed) as a static prop: scaled so its longest horizontal side is
+ * `length` metres, centred on the origin and with its lowest point at y = 0. Resolves to the model's
+ * wrapper group, or to null (with a console warning) when it cannot be loaded.
+ * @param {string} url
+ * @param {{length: number, name: string}} options
+ * @param {string} [decoderPath] folder with the local Draco decoder
+ */
+export async function loadStaticModel(url, { length, name }, decoderPath = `${import.meta.env.BASE_URL}draco/`) {
+  let draco = null;
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js');
+    const loader = new GLTFLoader();
+    draco = new DRACOLoader();
+    draco.setDecoderPath(decoderPath);
+    loader.setDRACOLoader(draco);
+    const gltf = await loader.loadAsync(url);
+    const model = gltf.scene;
+    mergeByMaterial(model);
+    model.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    model.scale.setScalar(length / Math.max(size.x, size.z));
+    model.position.set(0, 0, 0);
+    model.updateMatrixWorld(true);
+    const placed = new THREE.Box3().setFromObject(model);
+    const centre = placed.getCenter(new THREE.Vector3());
+    model.position.set(-centre.x, -placed.min.y, -centre.z);
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    const wrapper = new THREE.Group();
+    wrapper.name = name;
+    wrapper.add(model);
+    return wrapper;
+  } catch (error) {
+    console.warn(`NASA model ${name} could not be loaded; leaving it out.`, error);
+    return null;
+  } finally {
+    draco?.dispose();
+  }
+}
