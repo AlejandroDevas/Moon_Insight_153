@@ -53,11 +53,11 @@ describe('illustrative orbits of LRO and Gateway', () => {
     expect(high / samples).toBeGreaterThan(0.5);
   });
 
-  it('makes an LRO pass over a south-polar site last seconds at 6 h/s, not a fraction of a second', () => {
+  it('makes an LRO pass over a south-polar site last several seconds at 6 h/s, not a fraction of a second', () => {
     const sixHoursPerSecond = 6 * 3_600_000;
     const passes = [];
     let start = null;
-    for (let ms = 0; ms < 120_000; ms += 20) {
+    for (let ms = 0; ms < 300_000; ms += 20) {
       const scenario = EPOCH + (ms / 1000) * sixHoursPerSecond;
       const up = skyDirection(-85, 20, lroPosition(craftTime(scenario, LRO_SLOWDOWN))).elDeg > 0;
       if (up && start === null) start = ms;
@@ -68,7 +68,7 @@ describe('illustrative orbits of LRO and Gateway', () => {
     }
     expect(passes.length).toBeGreaterThanOrEqual(3);
     const full = passes.slice(1, -1); // ignore the passes cut by the ends of the window
-    expect(Math.min(...full)).toBeGreaterThan(2);
+    expect(Math.min(...full)).toBeGreaterThan(6);
   });
 
   it('keeps Gateway on the scenario clock', () => {
