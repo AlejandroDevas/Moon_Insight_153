@@ -75,7 +75,7 @@
   "app.shadowLift": "Lighten shadows",
   "app.viewFree": "Free view",
   "app.viewFollow": "Follow rover",
-  "scene.helpFree": "Drag to orbit · wheel to zoom",
+  "scene.helpFree": "Drag to orbit and look up at the sky · wheel to zoom",
   "chart.scrub": "Scenario time: drag or use the arrow keys",
   "sign.why": "Why it matters",
   "sign.data": "Data for this site, {from} to {to}",
