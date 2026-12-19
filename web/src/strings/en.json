@@ -255,5 +255,6 @@
   "player.timebar": "Timeline",
   "scene.craft.lro": "LRO · NASA orbiter",
   "scene.craft.gateway": "Gateway · Artemis station",
-  "scene.craft.note": "enlarged · illustrative orbit"
+  "scene.craft.note": "enlarged · illustrative orbit",
+  "scene.craft.noteSlow": "enlarged · illustrative orbit · {x}× slower"
 }
