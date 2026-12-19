@@ -11,6 +11,7 @@ import { createDust } from './dust.js';
 import { loadEarthImage } from './earthTexture.js';
 import { addDecor } from './decor.js';
 import { addSkyCraft } from './skyCraft.js';
+import { lookUpLift } from './lookUp.js';
 import { buildPoiMarkers, createPoiTags } from './poiTags.js';
 import { findPois } from './pois.js';
 import { createRobotMesh, loadNasaRover } from './robotMesh.js';
@@ -172,6 +173,7 @@ export function mountScene(container, store, sites, audioCue = null) {
   const scratch = new THREE.Vector3();
   let locale = null;
   let controls = null; // OrbitControls, created the first time the free view is used
+  let freeLift = 0; // metres the orbit (camera and target) is raised so that looking up never puts the camera underground
   let viewMode = store.get().viewMode === 'free' ? 'free' : 'follow';
 
   /** Show the whole driving help, and fold it to the short form after a while (a visitor needs it most on arrival). */
@@ -326,7 +328,7 @@ export function mountScene(container, store, sites, audioCue = null) {
           dampingFactor: 0.06,
           minDistance: 8,
           maxDistance: 6000,
-          maxPolarAngle: Math.PI / 2 - 0.01,
+          maxPolarAngle: Math.PI - 0.01, // right down to straight up at the sky: see lookUpLift
         });
       }
       controls.target.set(robot.x, robot.y + 1.5, robot.z);
@@ -429,10 +431,15 @@ export function mountScene(container, store, sites, audioCue = null) {
     const k = 1 - Math.exp(-6 * dt);
     if (viewMode === 'free' && controls) {
       scratch.set(robot.x, robot.y + 1.5, robot.z);
+      controls.target.y -= freeLift; // take last frame's look-up lift off, orbit, and work the lift out again
+      camera.position.y -= freeLift;
       controls.target.lerp(scratch, k);
       controls.update();
+      freeLift = 0;
       if (contains(site.terrain, camera.position.x, camera.position.z)) {
-        camera.position.y = Math.max(camera.position.y, groundAt(camera.position.x, camera.position.z) + 2);
+        freeLift = lookUpLift(camera.position.y, groundAt(camera.position.x, camera.position.z), 2);
+        camera.position.y += freeLift;
+        controls.target.y += freeLift;
       }
     } else {
       const pose = followCamera(robot);

@@ -73,7 +73,7 @@ export function skyDirection(latDeg, lonDeg, positionKm) {
  * sky in a fraction of a second. Its clock therefore runs this many times slower than the scenario's, which
  * makes a pass last a few seconds; the label says so. Gateway's 6.6-day orbit needs no slowing down.
  */
-export const LRO_SLOWDOWN = 120;
+export const LRO_SLOWDOWN = 300;
 
 /** The time at which a craft is drawn, given the scenario time and how much slower than it the craft moves. */
 export function craftTime(timeMs, slowdown) {
@@ -81,9 +81,24 @@ export function craftTime(timeMs, slowdown) {
 }
 
 const CRAFT = [
-  { key: 'lro', position: lroPosition, slowdown: LRO_SLOWDOWN, angularDeg: 0.9, name: 'nasa-lro' },
-  { key: 'gateway', position: gatewayPosition, slowdown: 1, angularDeg: 1.3, name: 'nasa-gateway' },
+  { key: 'lro', position: lroPosition, slowdown: LRO_SLOWDOWN, angularDeg: 2.5, name: 'nasa-lro' },
+  { key: 'gateway', position: gatewayPosition, slowdown: 1, angularDeg: 3.5, name: 'nasa-gateway' },
 ];
+
+/** A little self-illumination so a craft stays readable against the black sky when its sunlit side faces away. */
+function glow(material) {
+  for (const m of Array.isArray(material) ? material : [material]) {
+    if (!m?.emissive) continue;
+    if (m.map) {
+      m.emissiveMap = m.map;
+      m.emissive.set(0xffffff);
+    } else {
+      m.emissive.copy(m.color).multiplyScalar(0.5);
+    }
+    m.emissiveIntensity = 0.45;
+    m.needsUpdate = true;
+  }
+}
 
 function labelTexture(title, note) {
   const canvas = document.createElement('canvas');
@@ -147,6 +162,7 @@ export function addSkyCraft({ world, site, isCurrent, onChange, getTime, urls })
         if (object.isMesh) {
           object.castShadow = false;
           object.receiveShadow = false;
+          glow(object.material);
         }
       });
       const centre = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
