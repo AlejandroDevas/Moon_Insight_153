@@ -83,6 +83,31 @@ addEventListener('pointerup',e=>{if(down&&!moved&&started){const i=hit(e);if(i>=
 cv.addEventListener('dblclick',e=>{if(!started)return;const i=hit(e);if(i>=0)enter(i);});
 cv.addEventListener('wheel',e=>{zoomT=Math.max(11.3,Math.min(40,zoomT+e.deltaY*.02));},{passive:true});
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/* Naves NASA de referencia en órbita: LRO (la sonda que cartografió el polo) y Gateway (estación de Artemis).
+   Tamaño muy exagerado y órbitas esquemáticas; el Gateway sigue una órbita NRHO, que pasa cerca del polo norte y se aleja sobre el sur. */
+const ORB_TXT={es:{lro:'LRO · sonda cartográfica',gw:'Gateway · órbita NRHO'},en:{lro:'LRO · mapping orbiter',gw:'Gateway · NRHO orbit'}};
+const kep=(M,e)=>{let E=M;for(let i=0;i<6;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));return 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));};
+const ux=new THREE.Vector3(Math.cos(.7),0,Math.sin(.7)),uy=new THREE.Vector3(0,1,0);
+const ORB=[
+ {key:'lro',url:'../models/lro-orbiter.glb',size:.6,period:36,phase:1.3,at(m){const a=R*1.17;return new THREE.Vector3().addScaledVector(ux,a*Math.cos(m)).addScaledVector(uy,a*Math.sin(m));}},
+ {key:'gw',url:'../models/gateway-core.glb',size:1.1,period:80,phase:0,at(m){const pe=R*1.4,ap=R*2.05,a=(pe+ap)/2,e=(ap-pe)/(ap+pe),nu=kep(m,e),r=a*(1-e*e)/(1+e*Math.cos(nu));return new THREE.Vector3().addScaledVector(uy,r*Math.cos(nu)).addScaledVector(ux,r*Math.sin(nu));}}];
+ORB.forEach(o=>{const pts=[];for(let i=0;i<=180;i++)pts.push(o.at(i/180*Math.PI*2));
+ sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8aa0c4,transparent:true,opacity:.28})));
+ o.tag=document.createElement('div');o.tag.className='tag';o.tag.style.display='none';$('tags').appendChild(o.tag);});
+(async()=>{try{
+ const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);
+ const dr=new DRACOLoader();dr.setDecoderPath('../draco/');const gl=new GLTFLoader();gl.setDRACOLoader(dr);
+ await Promise.all(ORB.map(async o=>{try{const m=(await gl.loadAsync(o.url)).scene,b=new THREE.Box3().setFromObject(m),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+  m.position.sub(c);const h=new THREE.Group();h.add(m);h.scale.setScalar(o.size/Math.max(sz.x,sz.y,sz.z));h.visible=false;sc.add(h);o.obj=h;}catch(e){console.warn('Modelo NASA no cargado:',o.url,e);}}));
+ dr.dispose();}catch(e){console.warn('Naves en órbita no disponibles',e);}})();
+const cl=new THREE.Vector3();
+function orbitStep(t){ORB.forEach(o=>{const m=o.phase+t/o.period*Math.PI*2,p=o.at(m);
+ if(o.obj){o.obj.visible=true;o.obj.position.copy(p);o.obj.lookAt(0,0,0);}
+ const d=cam.position.clone().sub(p),k=Math.max(0,Math.min(1,-p.dot(d)/d.dot(d)));cl.copy(p).addScaledVector(d,k);
+ const hidden=!o.obj||cl.length()<R,q=p.clone().project(cam);
+ o.tag.style.display=started&&!hidden&&cam.position.z<34?'block':'none';
+ if(o.txt!==lang){o.tag.textContent=ORB_TXT[lang][o.key];o.txt=lang;}
+ o.tag.style.left=((q.x+1)/2*innerWidth)+'px';o.tag.style.top=((1-q.y)/2*innerHeight)+'px';});}
 (function tick(){
  if(tgt){mg.rotation.x+=(tgt.rx-mg.rotation.x)*.08;mg.rotation.y+=wrap(tgt.ry-mg.rotation.y)*.08;}else if(!down&&sel<0)mg.rotation.y+=.0012;
  cam.position.z+=(zoomT-cam.position.z)*.08;
@@ -90,6 +115,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
  S.forEach((s,i)=>{s.ring.scale.setScalar(k*(i===sel?1.4:1));s.pick.scale.setScalar(k);s.ring.material.color.set(i===sel?0xd4ad5b:0xffffff);
   s.ring.getWorldPosition(sp);const front=sp.clone().normalize().dot(cam.position.clone().normalize())>.15,q=sp.clone().project(cam);
   s.tag.style.display=started&&front&&(cam.position.z<24||i===sel)?'block':'none';s.tag.style.left=((q.x+1)/2*innerWidth)+'px';s.tag.style.top=((1-q.y)/2*innerHeight)+'px';s.tag.className='tag'+(i===sel?' on':'');});
+ orbitStep(performance.now()/1000);
  rd.render(sc,cam);requestAnimationFrame(tick);})();
 texts();
 $('play').onclick=startPlay;$('play').focus();
