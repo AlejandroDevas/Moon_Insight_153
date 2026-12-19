@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gatewayPosition, lroPosition, skyDirection } from '../src/scene/skyCraft.js';
+import { LRO_SLOWDOWN, craftTime, gatewayPosition, lroPosition, skyDirection } from '../src/scene/skyCraft.js';
 
 const EPOCH = Date.UTC(2026, 0, 1);
 const norm = (v) => Math.hypot(...v);
@@ -51,5 +51,27 @@ describe('illustrative orbits of LRO and Gateway', () => {
       if (skyDirection(-85, 20, gatewayPosition(EPOCH + h * 3_600_000)).elDeg > 30) high++;
     }
     expect(high / samples).toBeGreaterThan(0.5);
+  });
+
+  it('makes an LRO pass over a south-polar site last seconds at 6 h/s, not a fraction of a second', () => {
+    const sixHoursPerSecond = 6 * 3_600_000;
+    const passes = [];
+    let start = null;
+    for (let ms = 0; ms < 120_000; ms += 20) {
+      const scenario = EPOCH + (ms / 1000) * sixHoursPerSecond;
+      const up = skyDirection(-85, 20, lroPosition(craftTime(scenario, LRO_SLOWDOWN))).elDeg > 0;
+      if (up && start === null) start = ms;
+      if (!up && start !== null) {
+        passes.push((ms - start) / 1000);
+        start = null;
+      }
+    }
+    expect(passes.length).toBeGreaterThanOrEqual(3);
+    const full = passes.slice(1, -1); // ignore the passes cut by the ends of the window
+    expect(Math.min(...full)).toBeGreaterThan(2);
+  });
+
+  it('keeps Gateway on the scenario clock', () => {
+    expect(craftTime(EPOCH + 5_000_000, 1)).toBe(EPOCH + 5_000_000);
   });
 });
