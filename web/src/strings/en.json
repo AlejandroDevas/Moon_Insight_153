@@ -252,5 +252,8 @@
   "ctl.audio": "Audio",
   "ui.fullscreen": "Full screen",
   "ui.exitFullscreen": "Exit full screen",
-  "player.timebar": "Timeline"
+  "player.timebar": "Timeline",
+  "scene.craft.lro": "LRO · NASA orbiter",
+  "scene.craft.gateway": "Gateway · Artemis station",
+  "scene.craft.note": "enlarged · illustrative orbit"
 }

@@ -252,5 +252,8 @@
   "ctl.audio": "Audio",
   "ui.fullscreen": "Pantalla completa",
   "ui.exitFullscreen": "Salir de pantalla completa",
-  "player.timebar": "Línea de tiempo"
+  "player.timebar": "Línea de tiempo",
+  "scene.craft.lro": "LRO · sonda de NASA",
+  "scene.craft.gateway": "Gateway · estación de Artemis",
+  "scene.craft.note": "tamaño ampliado · órbita ilustrativa"
 }
