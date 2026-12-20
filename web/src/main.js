@@ -97,6 +97,7 @@ async function main() {
       playing: false,
       soundEnabled: false,
       shadowLift: false,
+      hazardDemo: false, // the demonstration rates of the hazards: off, they are not realistic
       lrocTexture: true,
       viewMode: 'follow',
       quality: 'auto',
