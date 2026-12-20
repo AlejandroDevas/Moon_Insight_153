@@ -165,3 +165,32 @@
 .scene-loading-retry:hover { background: var(--surface-raised); }
 .scene-loading-retry:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 .scene-loading-retry[hidden] { display: none; }
+
+/* Environmental hazards card: folds in the lower right, above the timeline bar. Probabilities, next events, storms. */
+.hazard-card { position: absolute; right: 16px; bottom: calc(var(--playbar-h, 68px) + 12px); z-index: 4; width: min(330px, calc(100% - 32px)); max-height: min(440px, calc(100% - var(--playbar-h, 68px) - 40px)); overflow: auto; padding: 9px 13px; border: 1px solid #d4ad5b55; border-radius: var(--radius-md); background: #090909e8; color: #e5e0d5; font-family: var(--font-mono); font-size: var(--fs-xs); backdrop-filter: blur(8px); }
+.hazard-card[hidden] { display: none; }
+.hazard-title { cursor: pointer; color: var(--sun); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; list-style-position: outside; }
+.hazard-card[open] > .hazard-title { margin-bottom: 6px; }
+.hazard-note { margin: 0 0 8px; color: var(--muted); line-height: 1.4; }
+.hazard-banner { margin: 0 0 8px; padding: 6px 8px; border: 1px solid var(--amber); border-radius: var(--radius-sm); color: var(--amber); }
+.hazard-banner[hidden] { display: none; }
+.hazard-heading { margin: 8px 0 4px; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.hazard-list { list-style: none; margin: 0; padding: 0; }
+.hazard-jump { display: grid; grid-template-columns: 16px 1fr; gap: 2px 8px; align-items: center; width: 100%; margin: 0 0 4px; padding: 5px 7px; border: 1px solid #39373144; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hazard-jump:hover, .hazard-jump:focus-visible { border-color: var(--sun); outline: none; }
+.hazard-jump .icon { grid-row: span 2; width: 16px; height: 16px; }
+.hazard-detail { color: var(--muted); font-size: var(--fs-2xs); }
+.hazard-empty { color: var(--muted); }
+.hazard-table { width: 100%; border-collapse: collapse; font-size: var(--fs-2xs); }
+.hazard-table th, .hazard-table td { padding: 3px 4px; border-bottom: 1px solid #39373144; text-align: left; vertical-align: top; }
+.hazard-table th:not(:first-child), .hazard-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hazard-table thead th { color: var(--muted); font-weight: 500; }
+.hazard-examples { display: flex; gap: 6px; margin-top: 8px; }
+.hazard-example { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid #d4ad5b55; border-radius: 50%; background: transparent; color: var(--sun); cursor: pointer; }
+.hazard-example:hover, .hazard-example:focus-visible { border-color: var(--sun); background: #d4ad5b18; outline: none; }
+.hazard-example .icon { width: 16px; height: 16px; }
+@media (max-width: 520px) {
+  .hazard-card { right: 10px; width: calc(100% - 20px); max-height: 46%; }
+}
+.hazard-demo { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--amber); font-size: var(--fs-2xs); cursor: pointer; }
+.hazard-demo input { accent-color: var(--amber); }

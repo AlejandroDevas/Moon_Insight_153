@@ -24,11 +24,16 @@ import { createMinimap } from './minimap.js';
 import { createQualityController, renderScaleFor } from './quality.js';
 import { startFor } from './startPlan.js';
 import { createTrip } from './trip.js';
+import { createHazardCard } from './hazardCard.js';
+import { createHazardFx } from './hazardEffects.js';
+import { buildSiteEvents, hazardSummary } from '../hazards/hazardSchedule.js';
 import { createTouchControls, isTouchDevice } from './touchControls.js';
 import { initialPixelRatio } from './pixelRatio.js';
 import { DEFAULT_SHADOW_MAP_SIZE, SMALL_SHADOW_MAP_SIZE, createWorld } from './world.js';
 
 const MAX_FRAME_S = 0.1;
+const DAY_MS = 86_400_000;
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 /** How long the full driving help stays on screen after arriving at a site or changing the view. */
 const HELP_FOLD_MS = 12_000;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -129,6 +134,16 @@ export function mountScene(container, store, sites, audioCue = null) {
   const minimap = createMinimap();
   hud.append(help, blockedEl, routeEl, skyReadout.el, minimap.el, loadingEl, sign.el);
   container.append(hud);
+  const hazardCard = createHazardCard(hud, {
+    onJump: (timeMs) => {
+      const { scenarios } = store.get();
+      store.set({ scenarios: { ...scenarios, A: { ...scenarios.A, timeMs } } });
+    },
+    onExample: (type) => hazardFx?.example(type),
+    onDemo: (on) => store.set({ hazardDemo: on }),
+    getHazards: (demo) => hazardsFor(siteId, demo),
+    getTime: () => store.get().scenarios.A.timeMs,
+  });
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 150_000);
   const input = createInput(window);
@@ -139,6 +154,9 @@ export function mountScene(container, store, sites, audioCue = null) {
 
   const plans = new Map(); // site id -> planStart result, computed once per site (takes ~1 s)
   const poiCache = new Map(); // site id -> landmarks of the terrain
+  const hazardCache = new Map(); // site id -> { events, summary } of the hazards (hazardSchedule.js)
+  let hazardFx = null; // 3D effects of the hazards in the current world
+  let lastSimMs = null; // timeline position in the previous frame, to see which hazards were reached
   const rockCache = new Map(); // site id -> boulder placements (positions only; meshes are rebuilt per world)
   let pois = [];
   let goalPoi = null; // the landing zone, for the compass arrow
@@ -189,6 +207,29 @@ export function mountScene(container, store, sites, audioCue = null) {
     if (shadows) shadowDirty = true;
   }
 
+  /**
+   * Hazard events and probabilities of a site, sampled once per site and mode (realistic or demonstration).
+   * Null while its terrain is not loaded.
+   */
+  function hazardsFor(id, demo = false) {
+    const key = `${id}|${demo ? 'demo' : 'real'}`;
+    if (!hazardCache.has(key)) {
+      const loaded = sites.get(id);
+      if (!loaded?.terrain || !loaded.info) return null;
+      hazardCache.set(key, {
+        events: buildSiteEvents({
+          siteId: id,
+          terrain: loaded.terrain,
+          latDeg: loaded.info.lat_deg,
+          lonDeg: loaded.info.lon_deg,
+          demo,
+        }),
+        summary: hazardSummary({ terrain: loaded.terrain, demo }),
+      });
+    }
+    return hazardCache.get(key);
+  }
+
   function setRobot(x, z, headingDeg) {
     robot = createRobot(site.terrain, x, z, headingDeg);
     placeRobotMesh();
@@ -201,6 +242,8 @@ export function mountScene(container, store, sites, audioCue = null) {
       world.scene.remove(robotMesh);
       skyCraft?.dispose();
       skyCraft = null;
+      hazardFx?.dispose();
+      hazardFx = null;
       world.dispose();
     }
     siteId = id;
@@ -212,6 +255,8 @@ export function mountScene(container, store, sites, audioCue = null) {
     world.setShadowLift(Boolean(store.get().shadowLift));
     world.setLrocTexture(store.get().lrocTexture !== false);
     world.scene.add(robotMesh);
+    hazardFx = createHazardFx({ scene: world.scene, camera, terrain: site.terrain, reduceMotion: prefersReducedMotion });
+    lastSimMs = null;
     dust = createDust();
     world.scene.add(dust.mesh);
     // NASA's Earth image replaces the procedural surface once loaded (if this world is still on screen)
@@ -428,6 +473,18 @@ export function mountScene(container, store, sites, audioCue = null) {
     minimap.update(robot); // redraws only when the rover moved or turned
     throwDust(dt);
 
+    // hazards whose moment the timeline has just passed (only while it plays: a jump shows them in the card instead)
+    const sim = store.get();
+    const simNow = sim.scenarios.A.timeMs;
+    if (hazardFx && sim.playing && lastSimMs !== null && simNow > lastSimMs && simNow - lastSimMs < 2 * DAY_MS) {
+      for (const event of hazardsFor(siteId, sim.hazardDemo)?.events ?? []) {
+        if (event.type !== 'radiation' && event.atMs > lastSimMs && event.atMs <= simNow) hazardFx.fire(event);
+      }
+    }
+    lastSimMs = simNow;
+    const hazardBusy = hazardFx?.update(dt) ?? false;
+
+    hazardFx?.unshake(camera);
     const k = 1 - Math.exp(-6 * dt);
     if (viewMode === 'free' && controls) {
       scratch.set(robot.x, robot.y + 1.5, robot.z);
@@ -450,6 +507,8 @@ export function mountScene(container, store, sites, audioCue = null) {
       }
       camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
     }
+    hazardFx?.shake(camera);
+    if (hazardBusy) invalidate();
     if (world.updateLod(camera.position)) invalidate(true);
 
     const wasOpen = signOpen;
@@ -505,6 +564,7 @@ export function mountScene(container, store, sites, audioCue = null) {
 
   const unsubscribe = store.subscribe((state) => {
     invalidate();
+    hazardCard.update(siteId, Boolean(state.hazardDemo));
     const nextId = state.scenarios.A.siteId;
     const next = sites.get(nextId);
     if (nextId !== siteId && next?.terrain) loadSiteScene(nextId);
@@ -549,6 +609,7 @@ export function mountScene(container, store, sites, audioCue = null) {
       controls?.dispose();
       robotMesh.removeFromParent();
       skyCraft?.dispose();
+      hazardFx?.dispose();
       world.dispose();
       robotMesh.traverse((object) => {
         object.geometry?.dispose();
