@@ -60,6 +60,7 @@ export function createSitePicker(root, { onSelect, toggle = null, onToggle = () 
       buttons[index]?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     },
     isOpen: () => open,
+    open: () => setOpen(true),
     close: () => setOpen(false),
   };
 }

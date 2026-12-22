@@ -9,7 +9,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import { startTerrainPreload } from './data/preload.js';
 import { ensureSite, loadSite } from './data/siteData.js';
-import { setLocale, t } from './i18n.js';
+import { setLocale } from './i18n.js';
 import { litStart } from './metrics/overview.js';
 import { openingPrefs, startPrefsSync } from './prefs.js';
 import { parseUrlState, startUrlSync } from './urlState.js';
@@ -26,6 +26,7 @@ import { isTouchDevice } from './scene/touchControls.js';
 import { createStore } from './state.js';
 import { mountInterface } from './ui/interface.js';
 import { isPhone } from './ui/phone.js';
+import { askToRetry, hideSplash, setSplashText } from './ui/splash.js';
 import './ui/ui.css';
 
 const SITES_URL = `${import.meta.env.BASE_URL}sites`;
@@ -47,18 +48,6 @@ const DAY_MS = 24 * 3_600_000;
 const OPENING_YEAR = 2027;
 const OPENING_STAY_MS = 7 * DAY_MS;
 
-function setSplashText(key) {
-  const node = document.getElementById('splash-text');
-  if (node) node.textContent = t(key);
-}
-
-function hideSplash() {
-  const splash = document.getElementById('splash');
-  if (!splash) return;
-  splash.classList.add('splash-out');
-  setTimeout(() => splash.remove(), 400);
-}
-
 /** First date shown: the sunniest week of the opening year, so the terrain is lit on arrival (1 Jan if none fits). */
 function openingTime(site) {
   const fallback = Date.UTC(OPENING_YEAR, 0, 1);
@@ -70,54 +59,73 @@ function openingTime(site) {
   return clampTime(site.eph, lit ?? fallback).timeMs;
 }
 
-async function main() {
-  const root = document.getElementById('app');
+/** What the page needs before it can show anything: the list of sites, the sheet of each and the data of the first one. */
+async function loadOpeningData() {
   setSplashText('app.loading');
-  try {
-    const response = await fetch(`${SITES_URL}/index.json`);
-    if (!response.ok) throw new Error(`${SITES_URL}/index.json (HTTP ${response.status})`);
-    const siteList = await response.json();
-    // Only the sheet of each site (a few kB). Its light data (0.6 MB) and its terrain (2 MB) are fetched when something
-    // needs them: the scene and the planner for the site chosen, the Analysis window to compare them all.
-    const loaded = await Promise.all(siteList.map((entry) => loadSite(SITES_URL, entry.id, { light: false, terrain: false })));
-    const sites = new Map(siteList.map((entry, i) => [entry.id, loaded[i]]));
+  const response = await fetch(`${SITES_URL}/index.json`);
+  if (!response.ok) throw new Error(`${SITES_URL}/index.json (HTTP ${response.status})`);
+  const siteList = await response.json();
+  // Only the sheet of each site (a few kB). Its light data (0.6 MB) and its terrain (2 MB) are fetched when something
+  // needs them: the scene and the planner for the site chosen, the Analysis window to compare them all.
+  const loaded = await Promise.all(siteList.map((entry) => loadSite(SITES_URL, entry.id, { light: false, terrain: false })));
+  const sites = new Map(siteList.map((entry, i) => [entry.id, loaded[i]]));
 
-    // ?site=<id> (sent by the start screen, public/inicio/) picks the site shown first, and ?t=<UTC date> the
-    // moment: both come from a shared link (see urlState.js).
-    const wanted = parseUrlState(window.location.search, siteList.map((entry) => entry.id));
-    const first = wanted.siteId ?? siteList[0].id;
-    setSplashText('app.loadingTerrain');
-    await ensureSite(sites.get(first));
-    const timeMs = wanted.timeMs === null ? openingTime(sites.get(first)) : clampTime(sites.get(first).eph, wanted.timeMs).timeMs;
-    const locale = startingLocale();
-    setLocale(locale);
-    const prefs = openingPrefs(); // the choices of the last visit (view, volume, thresholds...)
-    const store = createStore({
-      scenarios: { A: { siteId: first, timeMs }, B: null },
-      windowMs: 7 * DAY_MS,
-      thresholds: { ...DEFAULT_THRESHOLDS },
-      playing: false,
-      soundEnabled: false,
-      hazardDemo: false, // the demonstration rates of the hazards: off, they are not realistic
-      panelOpen: false,
-      locale,
-      ...prefs,
-    });
-    startPrefsSync(store);
-    startUrlSync(store);
-    const audioCue = createAudioCue({ createMusic: createAmbientMusic, createHum: createRoverHum });
-    if (prefs.volume !== undefined) audioCue.setVolume?.(prefs.volume);
-    const scene = mountScene(document.getElementById('scene'), store, sites, audioCue);
-    if (import.meta.env.DEV) window.__navigator = scene.debug;
-    const ui = mountInterface(root, store, siteList, sites, { renderTimeline, audioCue });
-    ui.tutorial.openIfFirstVisit();
-    ui.analysis.resume();
-    startTerrainPreload(sites, first, { phone: isPhone() || isTouchDevice() }); // the other sites, fetched while the browser is idle
-  } catch (error) {
-    root.textContent = t('app.loadError', { message: error.message });
-  } finally {
-    hideSplash();
+  // ?site=<id> (sent by the start screen, public/inicio/) picks the site shown first, and ?t=<UTC date> the
+  // moment: both come from a shared link (see urlState.js).
+  const wanted = parseUrlState(window.location.search, siteList.map((entry) => entry.id));
+  const first = wanted.siteId ?? siteList[0].id;
+  setSplashText('app.loadingTerrain');
+  await ensureSite(sites.get(first));
+  return { siteList, sites, first, wanted };
+}
+
+function start({ siteList, sites, first, wanted }, locale) {
+  const timeMs = wanted.timeMs === null ? openingTime(sites.get(first)) : clampTime(sites.get(first).eph, wanted.timeMs).timeMs;
+  const prefs = openingPrefs(); // the choices of the last visit (view, volume, thresholds...)
+  const store = createStore({
+    scenarios: { A: { siteId: first, timeMs }, B: null },
+    windowMs: 7 * DAY_MS,
+    thresholds: { ...DEFAULT_THRESHOLDS },
+    playing: false,
+    soundEnabled: false,
+    hazardDemo: false, // the demonstration rates of the hazards: off, they are not realistic
+    panelOpen: false,
+    locale,
+    ...prefs,
+  });
+  startPrefsSync(store);
+  startUrlSync(store);
+  const audioCue = createAudioCue({ createMusic: createAmbientMusic, createHum: createRoverHum });
+  if (prefs.volume !== undefined) audioCue.setVolume?.(prefs.volume);
+  const scene = mountScene(document.getElementById('scene'), store, sites, audioCue);
+  if (import.meta.env.DEV) window.__navigator = scene.debug;
+  const ui = mountInterface(document.getElementById('app'), store, siteList, sites, { renderTimeline, audioCue });
+  ui.tutorial.openIfFirstVisit();
+  ui.analysis.resume();
+  startTerrainPreload(sites, first, { phone: isPhone() || isTouchDevice() }); // the other sites, fetched while the browser is idle
+}
+
+async function main() {
+  const locale = startingLocale();
+  setLocale(locale);
+  let data = null;
+  while (!data) {
+    try {
+      data = await loadOpeningData();
+    } catch (error) {
+      console.error(error);
+      await askToRetry('app.loadError'); // in place: without a connection, reloading would lose the page as well
+    }
   }
+  try {
+    start(data, locale);
+  } catch (error) {
+    console.error(error);
+    await askToRetry('app.startError'); // the interface may be half built: only a clean page can try again
+    window.location.reload();
+    return;
+  }
+  hideSplash();
 }
 
 const STARTED_KEY = 'inside-moon-153.started';

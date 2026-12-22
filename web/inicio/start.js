@@ -13,8 +13,8 @@ import { nearestMarker, spreadMarkers } from './spread.js';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),KEY='inside-moon-153.lang';
 let lang='es';
 try{const q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem(KEY);lang=q==='en'||q==='es'?q:(s==='en'||s==='es'?s:'es');}catch{}
-const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',pick:'Elige un sitio',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['dbl','Dos dedos','acercar'],['tap','Toca un sitio','ver su ficha']],go:'Entrar al sitio',ls:'Sitios de aterrizaje',all:'Ver los # sitios',less:'Ocultar la lista',cl:'Cerrar',co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Abre la página desde el servidor del proyecto (npm run dev).',w:'O'},
- en:{t0:'Lunar South Pole',t:'Pick a landing site',pick:'Pick a site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['dbl','Two fingers','zoom'],['tap','Tap a site','see details']],go:'Enter this site',ls:'Landing sites',all:'See the # sites',less:'Hide the list',cl:'Close',co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'Could not load the sites. Open the page from the project server (npm run dev).',w:'W'}};
+const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',pick:'Elige un sitio',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['dbl','Dos dedos','acercar'],['tap','Toca un sitio','ver su ficha']],go:'Entrar al sitio',ls:'Sitios de aterrizaje',all:'Ver los # sitios',less:'Ocultar la lista',cl:'Cerrar',co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Comprueba la conexión.',again:'Reintentar',flat:'Tu navegador no puede mostrar la Luna en 3D. Elige un sitio de la lista.',w:'O'},
+ en:{t0:'Lunar South Pole',t:'Pick a landing site',pick:'Pick a site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['dbl','Two fingers','zoom'],['tap','Tap a site','see details']],go:'Enter this site',ls:'Landing sites',all:'See the # sites',less:'Hide the list',cl:'Close',co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'The sites could not be loaded. Check the connection.',again:'Try again',flat:'Your browser cannot show the Moon in 3D. Choose a site from the list.',w:'W'}};
 const ICON={drag:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',wheel:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>',tap:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',dbl:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/>'};
 const BRIEF={
  'site01-connecting-ridge':{es:{k:'POLO SUR · CRESTA DE ALTA ILUMINACIÓN',d:'Hasta ~90 % de luz (LROC); >70 % a 1 m del suelo',b:'Une los bordes de Shackleton y de Gerlache; hay cráteres en sombra permanente cerca.'},en:{k:'SOUTH POLE · HIGHLY ILLUMINATED RIDGE',d:'Up to ~90 % sunlit (LROC); >70 % at 1 m above ground',b:'Links the rims of Shackleton and de Gerlache craters; permanently shadowed craters nearby.'}},
@@ -26,7 +26,12 @@ const BRIEF={
  'site11-de-gerlache-rim':{es:{k:'POLO SUR · BORDE DE CRÁTER · ARTEMIS III',d:'Cráter de ~32 km junto a Shackleton',b:'Su borde se une a la Cresta de conexión; hay zonas en sombra permanente cerca.'},en:{k:'SOUTH POLE · CRATER RIM · ARTEMIS III',d:'Crater ~32 km wide, next to Shackleton',b:'Its rim joins Connecting Ridge; permanently shadowed areas nearby.'}},
  'site07-peak-near-shackleton':{es:{k:'POLO SUR · PICO · LISTA 2022',d:'Terreno elevado a pocos km de Shackleton',b:'Pico casi en el polo, con cráteres en sombra permanente alrededor.'},en:{k:'SOUTH POLE · PEAK · 2022 LIST',d:'Raised terrain a few km from Shackleton',b:'A peak almost at the pole, with permanently shadowed craters around it.'}},
  'site20-leibnitz-beta-plateau':{es:{k:'POLO SUR · MESETA · LISTA 2022',d:'Meseta alta del terreno montañoso Leibnitz, a ~85° S',b:'Suele ser más llana que la pared de un cráter, pero está lejos de los cráteres con hielo.'},en:{k:'SOUTH POLE · PLATEAU · 2022 LIST',d:'High plateau in the Leibnitz mountains, at ~85° S',b:'Tends to be more level than a crater wall, but is far from the ice craters.'}}};
-const rd=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));
+/* Without 3D graphics (an old browser, or acceleration turned off) the page still has to lead to the sites: nothing is
+   drawn or downloaded for the Moon, and the list of sites takes its place (`flat`) */
+const rd=(()=>{try{return new THREE.WebGLRenderer({canvas:$('c'),antialias:true});}catch{return null;}})()??{capabilities:{maxTextureSize:0,getMaxAnisotropy:()=>1},setPixelRatio(){},setSize(){},render(){}};
+const flat=!rd.domElement;document.body.classList.toggle('flat',flat);
+const imageLoader=manager=>flat?{load:()=>new THREE.Texture()}:new THREE.TextureLoader(manager);
+rd.setPixelRatio(Math.min(devicePixelRatio,2));
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.05,2000);
 /* The Moon is centred in the part of the screen that the title and the panel at the bottom leave free */
 let shift=0,shiftT=0;
@@ -37,14 +42,14 @@ const resize=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false})));}
 /* `sky` says when the Moon is complete: only then are the craft in orbit fetched, which are an extra */
 const IMG=moonImages(wantsSmallImages(window,rd.capabilities.maxTextureSize)),sky=new THREE.LoadingManager(),skyDone=new Promise(done=>{sky.onLoad=done;}); /* listened to from the start: the images may arrive before the rest of this page has run */
-const tex=new THREE.TextureLoader(sky).load(IMG.moon);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
+const tex=imageLoader(sky).load(IMG.moon);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
 /* Relieve real (LOLA/NASA) como mapa de normales: la luz del Sol marca cuencas, montañas y cráteres grandes */
-const nrm=new THREE.TextureLoader(sky).load(IMG.moon_normal);nrm.anisotropy=rd.capabilities.getMaxAnisotropy();
+const nrm=imageLoader(sky).load(IMG.moon_normal);nrm.anisotropy=rd.capabilities.getMaxAnisotropy();
 const R=10,mg=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(R,160,96),new THREE.MeshStandardMaterial({map:tex,normalMap:nrm,normalScale:new THREE.Vector2(1.2,1.2),roughness:1}));
 mg.add(moon);
 /* Casquetes del polo sur en proyección polar estereográfica (sin el estiramiento del mapa rectangular):
    grande de 45°S al polo (mosaico LROC WAC) y pequeño de 85°S al polo (relieve LOLA de 20 m) */
-{const Rm=1737.4,L=new THREE.TextureLoader(sky),an=rd.capabilities.getMaxAnisotropy(),V2=new THREE.Vector2(1.2,1.2);
+{const Rm=1737.4,L=imageLoader(sky),an=rd.capabilities.getMaxAnisotropy(),V2=new THREE.Vector2(1.2,1.2);
  const capa=(ext,rf,off,cf,nf)=>{const Rp=R*rf,span=2*Math.atan(ext/(2*Rm)),geo=new THREE.SphereGeometry(Rp,192,40,0,Math.PI*2,Math.PI-span,span),P=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),la=Math.asin(Math.max(-1,Math.min(1,y/Rp))),lo=Math.atan2(z,-x)-Math.PI,c=la+Math.PI/2,r=Math.min(1,2*Rm*Math.tan(c/2)/ext);
    uv.setXY(i,.5+.5*r*Math.sin(lo),.5+.5*r*Math.cos(lo));}
@@ -57,21 +62,25 @@ mg.add(moon);
 sc.add(mg);const dl=new THREE.DirectionalLight(0xffffff,3.2);dl.position.set(30,12,40);sc.add(dl,new THREE.AmbientLight(0xdbe4ff,.5));
 /* Misma convención de la textura: longitud 0 en +x, el este hacia -z */
 const ll=(la,lo)=>{const f=(90-la)*Math.PI/180,t=(lo+180)*Math.PI/180;return new THREE.Vector3(-Math.sin(f)*Math.cos(t),Math.cos(f),Math.sin(f)*Math.sin(t));};
-let S=[];
-try{const base='../sites/',list=await(await fetch(base+'index.json')).json();
- const infos=await Promise.all(list.map(s=>fetch(`${base}${s.id}/info.json`).then(r=>r.json())));
- S=list.map((s,i)=>({id:s.id,info:infos[i]}));}catch(e){$('err').style.display='block';$('err').textContent=T[lang].err;}
+let S=[],failed=false;
 const picks=[];
-S.forEach((s,i)=>{const v=ll(s.info.lat_deg,s.info.lon_deg);
+const addMarkers=()=>S.forEach((s,i)=>{const v=ll(s.info.lat_deg,s.info.lon_deg);
  const r=new THREE.Mesh(new THREE.RingGeometry(.16,.22,32),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
  r.position.copy(v).multiplyScalar(R*1.012);r.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),v);mg.add(r);
  const p=new THREE.Mesh(new THREE.SphereGeometry(.36,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  p.position.copy(r.position);p.userData.i=i;mg.add(p);picks.push(p);
  const t=document.createElement('div');t.className='tag num';t.innerHTML=`<b>${i+1}</b><span></span>`;$('tags').appendChild(t);const w=document.createElementNS('http://www.w3.org/2000/svg','line');$('wires').appendChild(w);Object.assign(s,{ring:r,pick:p,tag:t,wire:w,at:null});});
+/* The page answers from the start; the sites come when they come, and a failed attempt can be repeated */
+async function loadSites(){failed=false;texts();
+ try{const base='../sites/',get=async path=>{const r=await fetch(base+path);if(!r.ok)throw new Error(`${path} (HTTP ${r.status})`);return r.json();},list=await get('index.json');
+  const infos=await Promise.all(list.map(s=>get(`${s.id}/info.json`)));
+  S=list.map((s,i)=>({id:s.id,info:infos[i]}));addMarkers();}catch(e){console.error(e);failed=true;}
+ texts();if(flat&&!failed)picker.open();}
+$('errRetry').onclick=loadSites;
 /* HOME_Z: how close the camera stays while choosing, near enough for the rings around the pole to come apart */
 /* overPole: the pole in front, where the sites are; it holds until the visitor drags */
 const overPole=()=>({rx:-1.5,ry:mg.rotation.y}),HOME_Z=17,picker=createSitePicker($('sites'),{onSelect:i=>select(i),toggle:$('all'),onToggle:()=>layout()});
-function texts(){const L=T[lang];document.documentElement.lang=lang;document.title='Moon Insight 153 · '+L.pick;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;$('go').textContent=L.go;$('x').setAttribute('aria-label',L.cl);$('sites').setAttribute('aria-label',L.ls);
+function texts(){const L=T[lang];$('err').hidden=!failed;$('errText').textContent=L.err;$('errRetry').textContent=L.again;$('all').hidden=!S.length;$('note').hidden=!flat;$('note').textContent=L.flat;document.documentElement.lang=lang;document.title='Moon Insight 153 · '+L.pick;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;$('go').textContent=L.go;$('x').setAttribute('aria-label',L.cl);$('sites').setAttribute('aria-label',L.ls);
  S.forEach(s=>s.tag.lastChild.textContent=' · '+s.info.sign[lang].title);picker.render(S.map(s=>s.info.sign[lang].title),{show:L.all.replace('#',S.length),hide:L.less});if(sel>=0)fill(sel);layout();}
 mg.rotation.set(-.35,.5,0);cam.position.set(0,0,40);
 let sel=-1,tgt=null,zoomT=40,down=null,moved=false,started=false;const sp=new THREE.Vector3(),rc=new THREE.Raycaster(),m2=new THREE.Vector2();
@@ -90,7 +99,7 @@ const enter=i=>{if(leaving)return;leaving=true;try{localStorage.setItem(KEY,lang
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=go;return;}
  const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=10.4;
  document.body.classList.add('leaving');setTimeout(()=>{location.href=go;},700);};
-const close=()=>{sel=-1;tgt=overPole();zoomT=HOME_Z;$('info').style.display='none';document.body.classList.remove('chosen');picker.select(-1);layout();};$('x').onclick=close;$('go').onclick=()=>{if(sel>=0)enter(sel);};
+const close=()=>{sel=-1;tgt=overPole();zoomT=HOME_Z;$('info').style.display='none';document.body.classList.remove('chosen');picker.select(-1);if(flat)picker.open();layout();};$('x').onclick=close;$('go').onclick=()=>{if(sel>=0)enter(sel);};
 /* Play: de la Luna completa gira y se acerca al polo sur, y aparecen los sitios */
 function startPlay(){if(started)return;started=true;document.body.classList.remove('intro');$('intro').classList.add('off');setTimeout(()=>{$('intro').style.display='none';},700);
  tgt=overPole();zoomT=HOME_Z;layout();}
@@ -147,5 +156,5 @@ function orbitStep(t){ORB.forEach(o=>{const m=o.phase+t/o.period*Math.PI*2,p=o.a
   s.wire.setAttribute('x1',s.spot.x);s.wire.setAttribute('y1',s.spot.y);s.wire.setAttribute('x2',s.at.x);s.wire.setAttribute('y2',s.at.y);});
  orbitStep(performance.now()/1000);
  rd.render(sc,cam);requestAnimationFrame(tick);})();
-texts();
 $('play').onclick=startPlay;$('play').focus();
+loadSites();
