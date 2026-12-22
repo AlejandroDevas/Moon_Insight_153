@@ -605,3 +605,39 @@ describe('top bar on a phone', () => {
     expect(phone.listeners.size).toBe(0);
   });
 });
+
+describe('the Back button on a phone', () => {
+  const stub = (matches) => vi.stubGlobal('matchMedia', () => ({ matches, addEventListener() {}, removeEventListener() {} }));
+
+  test('closes the planner', () => {
+    stub(true);
+    const push = vi.spyOn(window.history, 'pushState');
+    const { store, ui } = setup();
+    store.set({ panelOpen: true });
+    expect(push).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(store.get().panelOpen).toBe(false);
+    ui.dispose();
+    push.mockRestore();
+  });
+
+  test('closes the Analysis window', async () => {
+    stub(true);
+    const { ui } = setup();
+    await ui.analysis.open();
+    expect(ui.analysis.isOpen()).toBe(true);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(ui.analysis.isOpen()).toBe(false);
+    ui.dispose();
+  });
+
+  test('on a wide screen the planner leaves the history alone', () => {
+    stub(false);
+    const push = vi.spyOn(window.history, 'pushState');
+    const { store, ui } = setup();
+    store.set({ panelOpen: true });
+    expect(push).not.toHaveBeenCalled();
+    ui.dispose();
+    push.mockRestore();
+  });
+});

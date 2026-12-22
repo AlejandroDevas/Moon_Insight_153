@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { setLocale } from '../src/i18n.js';
 import { DEFAULT_THRESHOLDS } from '../src/metrics/scenario.js';
 import { comparisonCsv, comparisonRows, createAnalysis } from '../src/panel/analysis.js';
@@ -34,6 +34,7 @@ function setup() {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   setLocale('es');
   document.body.replaceChildren();
   document.body.className = '';
@@ -127,5 +128,54 @@ describe('createAnalysis', () => {
     select.value = 'dark';
     select.dispatchEvent(new Event('change'));
     expect(analysis.el.querySelector('h2').textContent).toContain('Dark');
+  });
+});
+
+describe('the Analysis window on a phone', () => {
+  const calendar = () => document.querySelector('[data-testid="calendar"]');
+  const viewWidth = () => Number(calendar().getAttribute('viewBox').split(' ')[2]);
+
+  test('every cell carries the name of its column, for the cards that replace the tables', () => {
+    const { analysis } = setup();
+    analysis.open();
+    for (const id of ['best-windows', 'compare-table']) {
+      const table = document.querySelector(`[data-testid="${id}"]`);
+      const heads = [...table.querySelectorAll('th')].map((th) => th.textContent);
+      for (const row of table.querySelectorAll('tbody tr')) {
+        expect([...row.children].map((td) => td.dataset.label ?? '')).toEqual(heads);
+      }
+    }
+  });
+
+  test('the tables are still tables for a screen reader once they are drawn as cards', () => {
+    const { analysis } = setup();
+    analysis.open();
+    const table = document.querySelector('[data-testid="compare-table"]');
+    expect(table.getAttribute('role')).toBe('table');
+    expect(table.querySelector('th').getAttribute('role')).toBe('columnheader');
+    expect(table.querySelector('tbody tr').getAttribute('role')).toBe('row');
+    expect(table.querySelector('tbody td').getAttribute('role')).toBe('cell');
+  });
+
+  test('the calendar puts the Sun over the Earth instead of side by side, so its text can be read', () => {
+    const wide = setup();
+    wide.analysis.open();
+    const sideBySide = viewWidth();
+    wide.analysis.dispose();
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    setup().analysis.open();
+    expect(viewWidth()).toBeLessThan(sideBySide * 0.6);
+    const [sun, earth] = calendar().querySelectorAll('.cal-bg');
+    expect(earth.getAttribute('x')).toBe(sun.getAttribute('x'));
+    expect(Number(earth.getAttribute('y'))).toBeGreaterThan(Number(sun.getAttribute('y')) + Number(sun.getAttribute('height')));
+  });
+
+  test('says when it opens and closes', () => {
+    const { store } = setup();
+    const changes = [];
+    const analysis = createAnalysis(store, siteList, sites, { onOpenChange: (open) => changes.push(open) });
+    analysis.open();
+    analysis.close();
+    expect(changes).toEqual([true, false]);
   });
 });

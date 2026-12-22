@@ -1,7 +1,7 @@
 /**
  * The Analysis window, loaded the first time it is opened. It is a large module that most visits
  * never use, so it stays out of the first download; the API is the one of `createAnalysis`.
- * @param {...unknown} args the arguments of `createAnalysis` (store, siteList, sites)
+ * @param {...unknown} args the arguments of `createAnalysis` (store, siteList, sites, options)
  */
 export function createLazyAnalysis(...args) {
   let window_ = null; // the real analysis, once loaded

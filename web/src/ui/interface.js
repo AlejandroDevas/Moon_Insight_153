@@ -1,5 +1,7 @@
 import { createLazyAnalysis } from '../panel/analysisLazy.js';
 import { mountPanel } from '../panel/panel.js';
+import { createBackToClose } from './backToClose.js';
+import { isPhone } from './phone.js';
 import { SKIPS, createPlayback } from './playback.js';
 import { createPlayBar } from './playbar.js';
 import { createTopBar } from './topbar.js';
@@ -16,7 +18,15 @@ import { createTutorial } from './tutorial.js';
  */
 export function mountInterface(root, store, siteList, sites, { renderTimeline, audioCue }) {
   const playback = createPlayback(store, sites);
-  const analysis = createLazyAnalysis(store, siteList, sites);
+  // on a phone the planner and the Analysis window cover the screen, and Back closes them
+  const back = createBackToClose();
+  const trackOpen = (id, open, close) => {
+    if (!open) back.closed(id);
+    else if (isPhone()) back.opened(id, close);
+  };
+  const analysis = createLazyAnalysis(store, siteList, sites, {
+    onOpenChange: (open) => trackOpen('analysis', open, () => analysis.close()),
+  });
   const tutorial = createTutorial();
   const top = createTopBar(store, { analysis, sites, siteList, audioCue, tutorial });
   const bottom = createPlayBar(store, sites, playback);
@@ -34,7 +44,12 @@ export function mountInterface(root, store, siteList, sites, { renderTimeline, a
 
   mountPanel(root, store, siteList, sites, { renderTimeline, audioCue, playback });
 
+  let panelOpen = false;
   const refresh = (state) => {
+    if (Boolean(state.panelOpen) !== panelOpen) {
+      panelOpen = !panelOpen;
+      trackOpen('planner', panelOpen, () => store.set({ panelOpen: false }));
+    }
     top.refresh(state);
     bottom.refresh(state);
   };
@@ -79,6 +94,7 @@ export function mountInterface(root, store, siteList, sites, { renderTimeline, a
       document.removeEventListener('keydown', onShortcut);
       tutorial.dispose();
       analysis.dispose();
+      back.dispose();
       top.dispose();
       bottom.dispose();
     },

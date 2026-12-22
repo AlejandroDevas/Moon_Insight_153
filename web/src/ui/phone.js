@@ -1,6 +1,9 @@
 /** The screens that get the phone layout: narrow ones, and phones held sideways. The same condition as in ui.css. */
 export const PHONE_QUERY = '(max-width: 720px), (max-height: 520px)';
 
+/** Whether the screen is a phone's right now. */
+export const isPhone = () => Boolean(window.matchMedia?.(PHONE_QUERY)?.matches);
+
 /**
  * Calls `apply` with whether the screen is a phone's: once now, and again each time that changes
  * (the visitor turns the phone or resizes the window).

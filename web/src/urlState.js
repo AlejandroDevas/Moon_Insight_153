@@ -61,7 +61,15 @@ export function startUrlSync(store, { win = window, intervalMs = 750 } = {}) {
   const unsubscribe = store.subscribe(() => {
     if (timer === null) timer = setTimeout(write, intervalMs);
   });
+  // a step back in the history (Back closes the open panel) brings back the address of that entry, which may be old
+  const onPopState = () => {
+    if (timer !== null) clearTimeout(timer);
+    written = null;
+    write();
+  };
+  win.addEventListener?.('popstate', onPopState);
   return () => {
+    win.removeEventListener?.('popstate', onPopState);
     unsubscribe();
     if (timer !== null) clearTimeout(timer);
     timer = null;

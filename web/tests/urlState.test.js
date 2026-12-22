@@ -94,6 +94,22 @@ describe('startUrlSync', () => {
     expect(win.calls).toHaveLength(1);
   });
 
+  test('going back to an older entry (a panel closed) writes the current scenario at once', () => {
+    const win = fakeWindow();
+    let popstate = null;
+    win.addEventListener = (_, fn) => (popstate = fn);
+    win.removeEventListener = () => (popstate = null);
+    const store = makeStore();
+    const stop = startUrlSync(store, { win, intervalMs: 500 });
+    store.set({ scenarios: { A: { siteId: 'haworth', timeMs: T + 3_600_000 }, B: null } });
+    vi.advanceTimersByTime(500);
+    popstate(); // the address is now the one from before the change
+    expect(win.calls).toHaveLength(2);
+    expect(win.calls[1][2]).toContain('t=2027-09-18T15%3A00');
+    stop();
+    expect(popstate).toBeNull();
+  });
+
   test('stopping cancels a pending write', () => {
     const win = fakeWindow();
     const store = makeStore();
