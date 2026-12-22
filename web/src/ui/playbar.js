@@ -1,3 +1,4 @@
+import { hasLight } from '../data/siteData.js';
 import { t } from '../i18n.js';
 import { nextEvent } from '../metrics/events.js';
 import { icon } from './icons.js';
@@ -175,7 +176,7 @@ export function createPlayBar(store, sites, playback) {
     const site = sites.get(a.siteId);
     for (const { spec, item, label, when } of eventItems) {
       label.textContent = t(spec.key);
-      const found = nextEvent(site, spec.body, spec.kind, a.timeMs);
+      const found = hasLight(site) && nextEvent(site, spec.body, spec.kind, a.timeMs);
       // just after the crossing, rounded up to the minute, so the body is on the new side of the horizon
       const atMs = found ? Math.ceil(found.atMs / 60_000) * 60_000 : null;
       if (atMs === null) {

@@ -61,6 +61,7 @@ details > summary { cursor: pointer; color: var(--sun); font-size: 13px; font-we
 .verdict-amber { color: var(--amber); background: #f1bf6910; }
 .verdict-red { color: var(--red); background: #f07c7610; }
 .verdict-reasons { grid-column: 1 / -1; margin-top: -2px; color: var(--muted); font-size: 13px; }
+.load-status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 44px; margin: 0; color: var(--muted); font-size: 14px; }
 .countdowns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stat { min-width: 0; }
 .countdowns .stat { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
@@ -172,7 +173,7 @@ body.analysis-open { overflow: hidden; }
   .scenario { gap: 12px; }
   .scenario-card { display: contents; }
   .app:not(.compare-open) .scenario-name { display: none; }
-  .card-title { order: 1; }
+  .card-title, .scenario .load-status { order: 1; }
   .scenario .verdict { order: 2; align-self: flex-start; font-size: 14px; }
   .verdict-reasons { order: 3; font-size: 14px; }
   .countdowns { order: 4; }

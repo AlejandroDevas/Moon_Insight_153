@@ -8,7 +8,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import { startTerrainPreload } from './data/preload.js';
-import { ensureTerrain, loadSite } from './data/siteData.js';
+import { ensureSite, loadSite } from './data/siteData.js';
 import { setLocale, t } from './i18n.js';
 import { litStart } from './metrics/overview.js';
 import { openingPrefs, startPrefsSync } from './prefs.js';
@@ -22,8 +22,10 @@ import { createAmbientMusic } from './scene/ambientMusic.js';
 import { createAudioCue } from './scene/audioCue.js';
 import { createRoverHum } from './scene/roverHum.js';
 import './scene/scene.css';
+import { isTouchDevice } from './scene/touchControls.js';
 import { createStore } from './state.js';
 import { mountInterface } from './ui/interface.js';
+import { isPhone } from './ui/phone.js';
 import './ui/ui.css';
 
 const SITES_URL = `${import.meta.env.BASE_URL}sites`;
@@ -75,9 +77,9 @@ async function main() {
     const response = await fetch(`${SITES_URL}/index.json`);
     if (!response.ok) throw new Error(`${SITES_URL}/index.json (HTTP ${response.status})`);
     const siteList = await response.json();
-    // Light data (ephemeris + horizon, ~0.7 MB each) for every site, so the panel and the
-    // analysis can compare them; the 2 MB terrain of a site is fetched when it is first shown.
-    const loaded = await Promise.all(siteList.map((entry) => loadSite(SITES_URL, entry.id, { terrain: false })));
+    // Only the sheet of each site (a few kB). Its light data (0.6 MB) and its terrain (2 MB) are fetched when something
+    // needs them: the scene and the planner for the site chosen, the Analysis window to compare them all.
+    const loaded = await Promise.all(siteList.map((entry) => loadSite(SITES_URL, entry.id, { light: false, terrain: false })));
     const sites = new Map(siteList.map((entry, i) => [entry.id, loaded[i]]));
 
     // ?site=<id> (sent by the start screen, public/inicio/) picks the site shown first, and ?t=<UTC date> the
@@ -85,7 +87,7 @@ async function main() {
     const wanted = parseUrlState(window.location.search, siteList.map((entry) => entry.id));
     const first = wanted.siteId ?? siteList[0].id;
     setSplashText('app.loadingTerrain');
-    await ensureTerrain(sites.get(first));
+    await ensureSite(sites.get(first));
     const timeMs = wanted.timeMs === null ? openingTime(sites.get(first)) : clampTime(sites.get(first).eph, wanted.timeMs).timeMs;
     const locale = startingLocale();
     setLocale(locale);
@@ -109,7 +111,7 @@ async function main() {
     if (import.meta.env.DEV) window.__navigator = scene.debug;
     const ui = mountInterface(root, store, siteList, sites, { renderTimeline, audioCue });
     ui.tutorial.openIfFirstVisit();
-    startTerrainPreload(sites, first); // the other sites' terrain, fetched while the browser is idle
+    startTerrainPreload(sites, first, { phone: isPhone() || isTouchDevice() }); // the other sites, fetched while the browser is idle
   } catch (error) {
     root.textContent = t('app.loadError', { message: error.message });
   } finally {

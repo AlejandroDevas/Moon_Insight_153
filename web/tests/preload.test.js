@@ -25,6 +25,13 @@ describe('mayPreload', () => {
 });
 
 describe('startTerrainPreload', () => {
+  test('never on a phone, whose connection often is paid by the megabyte', async () => {
+    const ensure = vi.fn();
+    startTerrainPreload(sites(), 'first', { ensure, schedule: (cb) => (cb(), () => {}), delayMs: 0, phone: true });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(ensure).not.toHaveBeenCalled();
+  });
+
   const now = (cb) => {
     cb();
     return () => {};

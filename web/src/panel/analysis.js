@@ -1,9 +1,11 @@
+import { ensureLight, hasLight } from '../data/siteData.js';
 import { formatDuration, getLocale, t } from '../i18n.js';
 import { horizonAt } from '../metrics/visibility.js';
 import { bestWindows, lightCalendar } from '../metrics/overview.js';
 import { evaluateScenario, viability } from '../metrics/scenario.js';
 import { watchPhone } from '../ui/phone.js';
 import { clampTime } from './controls.js';
+import { renderLoadStatus } from './loadStatus.js';
 import { dayMonth } from './utcAxis.js';
 
 const HOUR_MS = 3_600_000;
@@ -269,8 +271,20 @@ export function comparisonCsv(rows, windowMs) {
   return `${lines.join('\n')}\n`;
 }
 
+const compareSection = (state) =>
+  section('analysis.compare', t('analysis.compareHelp', { days: (state.stayMs / DAY_MS).toString().replace('.', getLocale() === 'es' ? ',' : '.') }));
+
+/** In place of the comparison while the data of some site is missing: how many have arrived, or that some could not. */
+function renderComparePending(siteList, sites, state, onRetry) {
+  const wrap = compareSection(state);
+  const done = siteList.filter((entry) => hasLight(sites.get(entry.id))).length;
+  const text = onRetry ? t('light.failed') : t('analysis.compareLoading', { done, total: siteList.length });
+  wrap.append(renderLoadStatus({ id: 'compare', text, onRetry }));
+  return wrap;
+}
+
 function renderComparison(siteList, sites, state, thresholds) {
-  const wrap = section('analysis.compare', t('analysis.compareHelp', { days: (state.stayMs / DAY_MS).toString().replace('.', getLocale() === 'es' ? ',' : '.') }));
+  const wrap = compareSection(state);
   const rows = comparisonRows(siteList, sites, state.startMs, state.stayMs, thresholds);
   const best = (pick) => {
     const top = rows.reduce((a, b) => (pick(b.metrics) > pick(a.metrics) ? b : a));
@@ -346,6 +360,10 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
   let opener = null;
   let state = { siteId: null, startMs: 0, stayMs: DEFAULT_STAY_MS };
   let shownLocale = null;
+  let failed = false; // the data of some site could not be fetched
+  let gridReady = false; // the charts of the chosen site are drawn, not waiting for its data
+  let comparison = null;
+  const body = el('div'); // everything under the site, start and stay choices
   let phone = false;
 
   function update(patch) {
@@ -361,7 +379,6 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
 
   function render() {
     const site = sites.get(state.siteId);
-    const thresholds = store.get().thresholds;
     const { timeMs } = clampTime(site.eph, state.startMs);
     state = { ...state, startMs: timeMs };
     shownLocale = store.get().locale;
@@ -401,10 +418,52 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
     const controls = el('div', 'analysis-controls');
     controls.append(field(t('analysis.site'), siteSelect), field(t('analysis.start'), start), field(t('analysis.stay'), stay));
 
+    dialog.replaceChildren(header, controls, body);
+    renderBody();
+  }
+
+  function renderBody() {
+    const site = sites.get(state.siteId);
     const grid = el('div', 'analysis-grid');
-    grid.append(renderBest(site, state, thresholds, pick), renderCalendar(site, state, phone), renderSky(site, state));
-    const note = el('p', 'analysis-note', t('analysis.dataNote'));
-    dialog.replaceChildren(header, controls, grid, renderComparison(siteList, sites, state, thresholds), note);
+    gridReady = hasLight(site);
+    if (gridReady) grid.append(renderBest(site, state, store.get().thresholds, pick), renderCalendar(site, state, phone), renderSky(site, state));
+    else {
+      const wrap = section('analysis.best');
+      wrap.append(renderLoadStatus({ id: 'light', text: t(failed ? 'light.failed' : 'light.loading'), onRetry: failed ? loadSites : null }));
+      grid.append(wrap);
+    }
+    comparison = comparisonSection();
+    body.replaceChildren(grid, comparison, el('p', 'analysis-note', t('analysis.dataNote')));
+  }
+
+  function comparisonSection() {
+    const complete = siteList.every((entry) => hasLight(sites.get(entry.id)));
+    return complete ? renderComparison(siteList, sites, state, store.get().thresholds) : renderComparePending(siteList, sites, state, failed ? loadSites : null);
+  }
+
+  /** Some data arrived (or failed): the comparison changes, and the rest only if it was waiting for its site. */
+  function refresh() {
+    if (!open) return;
+    if (!gridReady) {
+      renderBody();
+      return;
+    }
+    const next = comparisonSection();
+    comparison.replaceWith(next);
+    comparison = next;
+  }
+
+  /** Fetch the data of the sites that are missing; the window fills in as they arrive. */
+  function loadSites() {
+    failed = false;
+    const missing = siteList.map((entry) => sites.get(entry.id)).filter((site) => !hasLight(site));
+    for (const site of missing) {
+      ensureLight(site).then(refresh, () => {
+        failed = true;
+        refresh();
+      });
+    }
+    if (missing.length) refresh();
   }
 
   function trapFocus(event) {
@@ -434,6 +493,7 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
     opener = document.activeElement;
     open = true;
     render();
+    loadSites();
     overlay.hidden = false;
     document.body.classList.add('analysis-open');
     document.addEventListener('keydown', trapFocus);

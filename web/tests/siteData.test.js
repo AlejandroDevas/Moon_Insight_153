@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ensureTerrain, loadSite, parseEphemeris } from '../src/data/siteData.js';
+import { ensureLight, ensureSite, ensureTerrain, hasLight, loadSite, parseEphemeris } from '../src/data/siteData.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
@@ -61,6 +61,45 @@ describe('loadSite', () => {
     expect(site.terrain).toBe(a);
     expect(await ensureTerrain(site)).toBe(a);
     expect(requested.filter((u) => u.endsWith('terrain.bin'))).toHaveLength(1);
+  });
+
+  test('light: false loads the sheet of the site alone; it knows its dates, and ensureLight fetches the rest once', async () => {
+    const requested = [];
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', (url) => {
+      requested.push(url);
+      return base(url);
+    });
+    const site = await loadSite('/fixtures', 'tiny-site', { light: false, terrain: false });
+    expect(requested).toEqual(['/fixtures/tiny-site/info.json']);
+    expect(hasLight(site)).toBe(false);
+    expect(site.eph).toMatchObject({ startMs: Date.UTC(2026, 0, 1), stepMs: 3_600_000, count: 48 });
+
+    await Promise.all([ensureLight(site), ensureLight(site)]);
+    await ensureLight(site);
+    expect(hasLight(site)).toBe(true);
+    expect(site.eph.sunEl[3]).toBeCloseTo(3 * Math.sin(Math.PI / 4), 4);
+    expect(site.horizon[90]).toBe(2);
+    expect(requested.filter((u) => u.endsWith('ephemeris.bin'))).toHaveLength(1);
+  });
+
+  test('ensureLight can be tried again after a failed fetch', async () => {
+    const site = await loadSite('/fixtures', 'tiny-site', { light: false, terrain: false });
+    site.dir = '/fixtures/nowhere';
+    await expect(ensureLight(site)).rejects.toThrow('nowhere');
+    expect(hasLight(site)).toBe(false);
+    site.dir = '/fixtures/tiny-site';
+    await ensureLight(site);
+    expect(hasLight(site)).toBe(true);
+  });
+
+  test('ensureSite brings everything the scene needs', async () => {
+    const site = await loadSite('/fixtures', 'tiny-site', { light: false, terrain: false });
+    const heard = [];
+    const terrain = await ensureSite(site, (f) => heard.push(f));
+    expect(terrain.rows).toBe(101);
+    expect(hasLight(site)).toBe(true);
+    expect(heard.at(-1)).toBe(1);
   });
 
   test('ensureTerrain resolves to null for a site without terrain and retries after a failed fetch', async () => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ensureTerrain } from '../data/siteData.js';
+import { ensureSite, hasLight } from '../data/siteData.js';
 import { getLocale, t } from '../i18n.js';
 import { siteOverview } from '../metrics/overview.js';
 import { horizonAt } from '../metrics/visibility.js';
@@ -391,7 +391,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     wakeHelp();
   }
 
-  /** The terrain of a site is fetched the first time it is chosen; show it once it arrives, if still wanted. */
+  /** The data of a site is fetched the first time it is chosen; show it once it arrives, if still wanted. */
   function showWhenLoaded(target, id) {
     if (loadingId === id) return;
     loadingId = id;
@@ -401,7 +401,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     loadingText.textContent = t('scene.loading');
     loadingEl.hidden = false;
     let shownPercent = -1;
-    ensureTerrain(target, (fraction) => {
+    ensureSite(target, (fraction) => {
       const percent = Math.floor(fraction * 100);
       if (percent === shownPercent || loadingId !== id) return;
       shownPercent = percent;
@@ -571,9 +571,9 @@ export function mountScene(container, store, sites, audioCue = null) {
     hazardCard.update(siteId, Boolean(state.hazardDemo));
     const nextId = state.scenarios.A.siteId;
     const next = sites.get(nextId);
-    if (nextId !== siteId && next?.terrain) loadSiteScene(nextId);
+    if (nextId !== siteId && next?.terrain && hasLight(next)) loadSiteScene(nextId);
     else if (nextId !== siteId && next?.info?.terrain) showWhenLoaded(next, nextId);
-    else if (next?.terrain) applySky();
+    else if (nextId === siteId && next?.terrain) applySky();
     world.setShadowLift(Boolean(state.shadowLift));
     world.setLrocTexture(state.lrocTexture !== false);
     if (state.viewMode !== viewMode) setViewMode(state.viewMode);
