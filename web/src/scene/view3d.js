@@ -120,7 +120,7 @@ export function mountScene(container, store, sites, audioCue = null) {
   const compass = createCompass(hud);
   // the markers keep clear of the readout, the minimap and the (open) sign
   const bodyMarkers = createBodyMarkers(hud, {
-    obstacles: () => [skyReadout.el, minimap.el, signOpen ? sign.el : null],
+    obstacles: () => [skyReadout.el, minimap.el, hazardCard.el, signOpen ? sign.el : null],
   });
   const loadingEl = el('div', 'scene-loading');
   loadingEl.setAttribute('role', 'status');
@@ -311,6 +311,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     applyTexts();
     applySky();
     wakeHelp();
+    hazardCard.update(siteId, Boolean(store.get().hazardDemo)); // there from the start, and always about this site
     invalidate(true);
     lastLoadMs = performance.now() - loadStart;
     qualityIgnoreUntil = performance.now() + 4000;

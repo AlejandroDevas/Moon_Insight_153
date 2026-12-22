@@ -80,7 +80,7 @@ export function mountInterface(root, store, siteList, sites, { renderTimeline, a
       tutorial.dispose();
       analysis.dispose();
       top.el.remove();
-      bottom.el.remove();
+      bottom.dispose();
     },
   };
 }

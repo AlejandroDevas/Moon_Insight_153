@@ -335,7 +335,6 @@ html, body { height: 100%; overflow: hidden; }
 .tb-pop .tb-volume { display: inline-block !important; width: 130px !important; margin: 0 !important; opacity: 1 !important; }
 @media (max-width: 720px) {
   .tb-pop { min-width: min(250px, calc(100vw - 16px)); }
-  .topbar-tools .topbar-pop:first-child .tb-pop { right: auto; left: 0; }
   }
 /* Barra superior sin el bloque de título (el h1 sigue ahí para lectores de pantalla) */
 .topbar-brand {
@@ -412,7 +411,7 @@ details > summary, .analysis-link { color: var(--sun); }
 .playbar > * { pointer-events: auto; }
 .pb-tab { gap: 8px; font-family: var(--font-mono); font-size: 12px; }
 .playbar.is-folded .pb-tab .icon { transform: rotate(180deg); }
-.playbar.is-open .pb-tab-text { display: none; }
+:is(.playbar.is-open, body:has([data-testid='tutorial']) .playbar) .pb-tab-text { display: none; }
 body:not(:has([data-testid='tutorial'])) .playbar.is-folded { right: auto; display: flex; align-items: center; gap: 8px; }
 body:not(:has([data-testid='tutorial'])) .playbar.is-folded :is(.pb-skip, .pb-seek, .pb-tools) { display: none; }
 .playbar.is-open, body:has([data-testid='tutorial']) .playbar {
@@ -420,8 +419,45 @@ body:not(:has([data-testid='tutorial'])) .playbar.is-folded :is(.pb-skip, .pb-se
   border: 1px solid var(--border); border-radius: 10px; background: #15171af2; box-shadow: 0 10px 30px #0008;
 }
 
-@media (max-width: 720px) {
+/* Teléfono en vertical: la barra abierta va en tres filas (línea, saltos, herramientas) para que nada se encime */
+@media (max-width: 720px) and (min-height: 521px), (max-width: 720px) and (orientation: portrait) {
   :root { --topbar-h: 94px; --playbar-h: 56px; }
-  .playbar.is-open, body:has([data-testid='tutorial']) .playbar { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'seek seek' 'transport speed' 'tab tab'; }
-  .pb-tab { grid-area: tab; justify-self: center; }
+  .playbar.is-open, body:has([data-testid='tutorial']) .playbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'seek seek' 'transport transport' 'speed tab'; gap: 8px; }
+  :is(.playbar.is-open, body:has([data-testid='tutorial']) .playbar) .pb-skip { flex: 1 1 0; width: auto; height: 44px; }
+  :is(.playbar.is-open, body:has([data-testid='tutorial']) .playbar) .pb-play { width: 46px; height: 46px; }
+  .pb-tools { justify-self: start; gap: 8px; }
+  .pb-tools .pb-button, .pb-tab { min-height: 44px; }
+  .pb-icon-button, .pb-range-button { width: 44px; }
+  .pb-tab { grid-area: tab; justify-self: end; }
+  /* las herramientas quedan a la izquierda: sus menús se abren hacia la derecha */
+  .pb-tools .menu-list.menu-up { right: auto; left: 0; }
+}
+/* Teléfono en horizontal: una sola fila, con sitio para la línea de tiempo */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --topbar-h: 52px; }
+  .pb-skip { flex-direction: column; gap: 1px; width: 40px; min-width: 0; padding: 2px 0; }
+  .pb-skip-text { font-size: 9px; }
+  .pb-range-text, .pb-speed-button .icon { display: none; }
+  .pb-range-button { width: 40px; padding: 0; }
+  .pb-speed-button { min-width: 0; padding: 0 8px; }
+  .playbar.is-open { gap: 10px; }
+}
+/* En un teléfono no caben a la vez la línea de tiempo abierta y los mandos: se vuelve a conducir al plegarla */
+@media (max-width: 720px), (max-height: 520px) {
+  body:has(.playbar.is-open) :is(.scene-touch, .scene-help) { visibility: hidden; }
+}
+
+/* Los paneles del ojo y del altavoz se alinean con el borde de la pantalla, no con su botón */
+@media (max-width: 720px) {
+  .tb-pop { position: fixed; top: var(--topbar-h); right: 8px; }
+}
+
+/* Riesgos ambientales con mandos táctiles: plegada es una pestaña bajo la brújula, lejos de la palanca y de TURBO;
+   abierta ocupa la parte de abajo y los mandos se apartan */
+.scene-hud:has(.scene-touch) .hazard-card:not([open]) { top: calc(var(--topbar-h) + 72px); right: auto; bottom: auto; left: 16px; width: auto; max-width: calc(100% - 180px); padding: 0; }
+.scene-hud:has(.scene-touch) .hazard-card:not([open]) .hazard-title { padding: 14px 13px; list-style-position: inside; }
+.scene-hud:has(.scene-touch):has(.hazard-card[open]) :is(.scene-touch, .scene-help) { visibility: hidden; }
+.scene-hud:has(.scene-touch):has(.scene-sign.open) .hazard-card { display: none; }
+@media (max-width: 720px) {
+  .scene-hud:has(.scene-touch) .hazard-card:not([open]) { top: calc(var(--topbar-h) + 118px); left: 10px; }
 }

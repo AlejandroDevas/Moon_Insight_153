@@ -22,7 +22,27 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media (max-width:520px){#top{padding-right:78px}#hints{gap:6px}#hints li{font-size:.72rem;padding:5px 10px 5px 8px}}
 .tag{position:fixed;transform:translate(12px,-50%);font-size:.72rem;background:#000a;padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap}
 .tag.on{background:var(--acc);color:#1a1405}
-#info{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);display:none}
+/* the names would cover each other near the pole: the number is enough, the list below has the names */
+.tag:not(.on) b+span{display:none}
+@media (max-width:720px){.tag b+span{display:none}}
+#dock{position:fixed;z-index:3;left:0;right:0;bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);pointer-events:none;background:linear-gradient(#05050500,#050505d9 60%)}
+.intro #dock{visibility:hidden}
+#info{padding:0 12px 10px;display:none}
+.card,#sites button{pointer-events:auto}
+#sites{display:flex;gap:8px;padding:4px 12px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+#sites::-webkit-scrollbar{display:none}
+#sites button{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:1px solid #ffffff24;border-radius:999px;background:#0c0b09d9;font-size:.86rem;white-space:nowrap}
+#sites button b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff1f;font-size:.8rem}
+#sites button:hover{border-color:var(--acc)}
+#sites button[aria-pressed='true']{border-color:var(--acc);color:var(--acc)}
+#sites button[aria-pressed='true'] b{background:var(--acc);color:#1a1405}
+#sites button:focus-visible,#go:focus-visible,#x:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (min-width:900px){#sites{flex-wrap:wrap;justify-content:center;max-width:980px;margin:0 auto}}
+#go{display:block;width:100%;min-height:48px;margin-top:14px;background:var(--acc);color:#1a1405;font-size:1rem;font-weight:700}
+#go:hover{filter:brightness(1.08)}
+body.chosen #hints{display:none}
+/* a phone held sideways: the card needs the height of the title, and says the essential */
+@media (max-height:520px){body.chosen #top,#iB{display:none}.card{padding:12px}.card h2{margin:4px 0 8px}#go{margin-top:10px;min-height:44px}}
 .card{position:relative;max-width:520px;margin:0 auto;background:var(--card);border:1px solid #ffffff1f;border-radius:14px;padding:16px;backdrop-filter:blur(8px)}
 .pill{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--acc);background:#d4ad5b22;border-radius:6px;padding:3px 8px;margin-right:44px}
 .card h2{margin:8px 0 10px;font-size:1.3rem}
@@ -47,7 +67,7 @@ button{padding:12px;border:0;border-radius:9px;background:#ffffff18;color:var(--
 @keyframes glow{50%{text-shadow:0 0 36px #ffffffa6,0 0 85px #93c5fd66}}
 #fade{position:fixed;inset:0;z-index:20;background:#090909;opacity:0;pointer-events:none;transition:opacity .45s ease .2s}
 body.leaving #fade{opacity:1}
-body.leaving #info{display:none!important}
+body.leaving #dock{display:none}
 @media (prefers-reduced-motion:reduce){#intro h1,#intro p,#play{animation:none}#fade{transition:none}}
 </style>
 </head>
@@ -58,9 +78,10 @@ body.leaving #info{display:none!important}
 <header id="top"><div class="eb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span id="t0"></span></div><h1 id="t1"></h1><ul id="hints"></ul></header>
 <button id="lang">ES / EN</button>
 <div id="tags"></div>
-<div id="info"><div class="card"><button id="x" aria-label="Cerrar">✕</button><span class="pill" id="iK"></span><h2 id="iN"></h2>
+<div id="dock"><div id="info"><div class="card"><button id="x" aria-label="Cerrar">✕</button><span class="pill" id="iK"></span><h2 id="iN"></h2>
 <div class="kv"><div><span id="iCk"></span><b id="iC"></b></div><div><span id="iDk"></span><b id="iD"></b></div></div>
-<p id="iB"></p></div></div>
+<p id="iB"></p><button id="go" type="button"></button></div></div>
+<nav id="sites"></nav></div>
 <div id="err"></div>
 <div id="fade" aria-hidden="true"></div>
 <script type="module" src="./start.js"></script>
