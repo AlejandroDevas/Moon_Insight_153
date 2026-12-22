@@ -1,11 +1,13 @@
 // The start screen: the Moon in 3D with a ring on every landing site. It shares three.js with the app (Vite bundles
 // both pages, so the library is downloaded once) and lives in its own page so the app itself opens straight on a site.
 import * as THREE from 'three';
+import { createPinch } from './pinch.js';
+import { createSitePicker } from './sitePicker.js';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),KEY='inside-moon-153.lang';
 let lang='es';
 try{const q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem(KEY);lang=q==='en'||q==='es'?q:(s==='en'||s==='es'?s:'es');}catch{}
-const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['tap','Toca un anillo','ver el sitio'],['dbl','Doble toque','entrar']],co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Abre la página desde el servidor del proyecto (npm run dev).',w:'O'},
- en:{t0:'Lunar South Pole',t:'Pick a landing site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['tap','Tap a ring','see details'],['dbl','Double-tap','enter']],co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'Could not load the sites. Open the page from the project server (npm run dev).',w:'W'}};
+const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['dbl','Dos dedos','acercar'],['tap','Toca un sitio','ver su ficha']],go:'Entrar al sitio',ls:'Sitios de aterrizaje',cl:'Cerrar',co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Abre la página desde el servidor del proyecto (npm run dev).',w:'O'},
+ en:{t0:'Lunar South Pole',t:'Pick a landing site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['dbl','Two fingers','zoom'],['tap','Tap a site','see details']],go:'Enter this site',ls:'Landing sites',cl:'Close',co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'Could not load the sites. Open the page from the project server (npm run dev).',w:'W'}};
 const ICON={drag:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',wheel:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>',tap:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',dbl:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/>'};
 const BRIEF={
  'site01-connecting-ridge':{es:{k:'POLO SUR · CRESTA DE ALTA ILUMINACIÓN',d:'Hasta ~90 % de luz (LROC); >70 % a 1 m del suelo',b:'Une los bordes de Shackleton y de Gerlache; hay cráteres en sombra permanente cerca.'},en:{k:'SOUTH POLE · HIGHLY ILLUMINATED RIDGE',d:'Up to ~90 % sunlit (LROC); >70 % at 1 m above ground',b:'Links the rims of Shackleton and de Gerlache craters; permanently shadowed craters nearby.'}},
@@ -19,7 +21,11 @@ const BRIEF={
  'site20-leibnitz-beta-plateau':{es:{k:'POLO SUR · MESETA · LISTA 2022',d:'Meseta alta del terreno montañoso Leibnitz, a ~85° S',b:'Suele ser más llana que la pared de un cráter, pero está lejos de los cráteres con hielo.'},en:{k:'SOUTH POLE · PLATEAU · 2022 LIST',d:'High plateau in the Leibnitz mountains, at ~85° S',b:'Tends to be more level than a crater wall, but is far from the ice craters.'}}};
 const rd=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.05,2000);
-const resize=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};addEventListener('resize',resize);resize();
+/* The Moon is centred in the part of the screen that the title and the panel at the bottom leave free */
+let shift=0,shiftT=0;
+const applyView=()=>cam.setViewOffset(innerWidth,innerHeight,0,shift,innerWidth,innerHeight);
+const layout=()=>{shiftT=document.body.classList.contains('intro')?0:innerHeight/2-($('t1').getBoundingClientRect().bottom+$('dock').getBoundingClientRect().top)/2;};
+const resize=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;layout();applyView();};addEventListener('resize',resize);resize();
 {const a=[];for(let i=0;i<1500;i++){const u=Math.random()*2-1,t=Math.random()*6.2832,q=Math.sqrt(1-u*u);a.push(q*Math.cos(t)*600,u*600,q*Math.sin(t)*600);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false})));}
 const tex=new THREE.TextureLoader().load('./moon.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
@@ -48,18 +54,21 @@ const picks=[];
 S.forEach((s,i)=>{const v=ll(s.info.lat_deg,s.info.lon_deg);
  const r=new THREE.Mesh(new THREE.RingGeometry(.16,.22,32),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
  r.position.copy(v).multiplyScalar(R*1.012);r.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),v);mg.add(r);
- const p=new THREE.Mesh(new THREE.SphereGeometry(.3,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ const p=new THREE.Mesh(new THREE.SphereGeometry(.36,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  p.position.copy(r.position);p.userData.i=i;mg.add(p);picks.push(p);
- const t=document.createElement('div');t.className='tag';$('tags').appendChild(t);Object.assign(s,{ring:r,pick:p,tag:t});});
-function texts(){const L=T[lang];document.documentElement.lang=lang;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;
- S.forEach(s=>s.tag.textContent=s.info.sign[lang].title);if(sel>=0)fill(sel);}
+ const t=document.createElement('div');t.className='tag';t.innerHTML=`<b>${i+1}</b><span></span>`;$('tags').appendChild(t);Object.assign(s,{ring:r,pick:p,tag:t});});
+/* HOME_Z: how close the camera stays while choosing, near enough for the rings around the pole to come apart */
+/* overPole: the pole in front, where the sites are; it holds until the visitor drags */
+const overPole=()=>({rx:-1.5,ry:mg.rotation.y}),HOME_Z=17,picker=createSitePicker($('sites'),{onSelect:i=>select(i)});
+function texts(){const L=T[lang];document.documentElement.lang=lang;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;$('go').textContent=L.go;$('x').setAttribute('aria-label',L.cl);$('sites').setAttribute('aria-label',L.ls);
+ S.forEach(s=>s.tag.lastChild.textContent=' · '+s.info.sign[lang].title);picker.render(S.map(s=>s.info.sign[lang].title));if(sel>=0)fill(sel);layout();}
 mg.rotation.set(-.35,.5,0);cam.position.set(0,0,40);
 let sel=-1,tgt=null,zoomT=40,down=null,moved=false,started=false;const sp=new THREE.Vector3(),rc=new THREE.Raycaster(),m2=new THREE.Vector2();
 function hit(e){m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(m2,cam);const h=rc.intersectObjects([moon,...picks])[0];return h&&h.object.userData.i!==undefined?h.object.userData.i:-1;}
 function fill(i){const s=S[i],d=s.info,g=d.sign[lang],br=(BRIEF[s.id]||{})[lang]||{k:'',d:'—',b:g.body.split('. ')[0]+'.'};
  $('iK').textContent=br.k;$('iK').style.display=br.k?'inline-block':'none';$('iN').textContent=g.title;
  $('iC').textContent=Math.abs(d.lat_deg).toFixed(2)+'° S, '+Math.abs(d.lon_deg).toFixed(2)+'° '+(d.lon_deg<0?T[lang].w:'E');$('iD').textContent=br.d;$('iB').textContent=br.b;}
-function select(i){sel=i;const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=11.6;fill(i);$('info').style.display='block';}
+function select(i){sel=i;const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=11.6;fill(i);$('info').style.display='block';document.body.classList.add('chosen');picker.select(i);layout();}
 /* Entering a site: the camera dives towards it while the screen fades to the colour of the app's loading screen, so the
    two pages read as one movement (no animation for those who asked for less motion) */
 let leaving=false;
@@ -68,18 +77,20 @@ const enter=i=>{if(leaving)return;leaving=true;try{localStorage.setItem(KEY,lang
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=go;return;}
  const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=10.4;
  document.body.classList.add('leaving');setTimeout(()=>{location.href=go;},700);};
-const close=()=>{sel=-1;tgt=null;zoomT=28;$('info').style.display='none';};$('x').onclick=close;
+const close=()=>{sel=-1;tgt=overPole();zoomT=HOME_Z;$('info').style.display='none';document.body.classList.remove('chosen');picker.select(-1);layout();};$('x').onclick=close;$('go').onclick=()=>{if(sel>=0)enter(sel);};
 /* Play: de la Luna completa gira y se acerca al polo sur, y aparecen los sitios */
 function startPlay(){if(started)return;started=true;document.body.classList.remove('intro');$('intro').classList.add('off');setTimeout(()=>{$('intro').style.display='none';},700);
- tgt={rx:-1.25,ry:mg.rotation.y};zoomT=28;setTimeout(()=>{if(sel<0)tgt=null;},2400);}
-addEventListener('keydown',e=>{if(!started){if(e.key==='Enter'||e.key===' '){e.preventDefault();startPlay();}return;}if(sel<0)return;if(e.key==='Enter')enter(sel);else if(e.key==='Escape')close();});
+ tgt=overPole();zoomT=HOME_Z;layout();}
+addEventListener('keydown',e=>{if(!started){if(e.key==='Enter'||e.key===' '){e.preventDefault();startPlay();}return;}if(sel<0)return;if(e.key==='Enter'&&!e.target.closest?.('button'))enter(sel);else if(e.key==='Escape')close();});
 $('lang').onclick=()=>{lang=lang==='es'?'en':'es';try{localStorage.setItem(KEY,lang);}catch{}texts();};
 const cv=$('c');
-cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=false;});
-cv.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+const pinch=createPinch({surface:R,min:11.3,max:40});
+cv.addEventListener('pointerdown',e=>{if(started)pinch.down(e.pointerId,e.clientX,e.clientY,cam.position.z);down=pinch.active()?null:{x:e.clientX,y:e.clientY};moved=false;});
+addEventListener('pointercancel',e=>{pinch.up(e.pointerId);down=null;});
+cv.addEventListener('pointermove',e=>{const z=pinch.move(e.pointerId,e.clientX,e.clientY);if(z!==null){zoomT=z;return;}if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
  if(moved){tgt=null;mg.rotation.y+=dx*.006*(cam.position.z/28);mg.rotation.x=Math.max(-1.57,Math.min(1.57,mg.rotation.x+dy*.006*(cam.position.z/28)));down={x:e.clientX,y:e.clientY};}});
 let last=null; /* doble toque en pantallas táctiles; el ratón usa el evento dblclick */
-addEventListener('pointerup',e=>{if(down&&!moved&&started){const i=hit(e);if(i>=0){if(last&&last.i===i&&e.timeStamp-last.t<450)enter(i);else select(i);last={i,t:e.timeStamp};}}down=null;});
+addEventListener('pointerup',e=>{pinch.up(e.pointerId);if(down&&!moved&&started){const i=hit(e);if(i>=0){if(last&&last.i===i&&e.timeStamp-last.t<450)enter(i);else select(i);last={i,t:e.timeStamp};}}down=null;});
 cv.addEventListener('dblclick',e=>{if(!started)return;const i=hit(e);if(i>=0)enter(i);});
 cv.addEventListener('wheel',e=>{zoomT=Math.max(11.3,Math.min(40,zoomT+e.deltaY*.02));},{passive:true});
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -109,8 +120,9 @@ function orbitStep(t){ORB.forEach(o=>{const m=o.phase+t/o.period*Math.PI*2,p=o.a
  if(o.txt!==lang){o.tag.textContent=ORB_TXT[lang][o.key];o.txt=lang;}
  o.tag.style.left=((q.x+1)/2*innerWidth)+'px';o.tag.style.top=((1-q.y)/2*innerHeight)+'px';});}
 (function tick(){
- if(tgt){mg.rotation.x+=(tgt.rx-mg.rotation.x)*.08;mg.rotation.y+=wrap(tgt.ry-mg.rotation.y)*.08;}else if(!down&&sel<0)mg.rotation.y+=.0012;
+ if(tgt){mg.rotation.x+=(tgt.rx-mg.rotation.x)*.08;mg.rotation.y+=wrap(tgt.ry-mg.rotation.y)*.08;}else if(!down&&!started)mg.rotation.y+=.0012; /* it stays still while choosing: a moving ring is hard to tap */
  cam.position.z+=(zoomT-cam.position.z)*.08;
+ if(Math.abs(shiftT-shift)>.5){shift+=(shiftT-shift)*.1;applyView();}
  const k=Math.max(.06,Math.min(1.2,(cam.position.z-10)/16));
  S.forEach((s,i)=>{s.ring.scale.setScalar(k*(i===sel?1.4:1));s.pick.scale.setScalar(k);s.ring.material.color.set(i===sel?0xd4ad5b:0xffffff);
   s.ring.getWorldPosition(sp);const front=sp.clone().normalize().dot(cam.position.clone().normalize())>.15,q=sp.clone().project(cam);

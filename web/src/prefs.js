@@ -49,6 +49,17 @@ export function loadPrefs(storage = globalThis.localStorage) {
 }
 
 /**
+ * What a first visit starts with. The shadows are lightened because the Sun is so low at the pole that the relief can
+ * leave the rover in the dark; it is only a visual aid (no figure changes) and the view menu shows the real light.
+ */
+const FIRST_VISIT = { shadowLift: true, lrocTexture: true, viewMode: 'follow', quality: 'auto' };
+
+/** The choices to open the page with: those of the last visit over those of a first one. */
+export function openingPrefs(storage = globalThis.localStorage) {
+  return { ...FIRST_VISIT, ...loadPrefs(storage) };
+}
+
+/**
  * Save the choices whenever one changes. Sound on/off is left out on purpose: browsers only allow
  * audio after a click, so it always starts off.
  * @returns {() => void} stop

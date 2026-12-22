@@ -330,5 +330,22 @@ export function createPlayBar(store, sites, playback) {
     }
   }
 
-  return { el: bar, refresh };
+  // The bar is folded, open or in several rows: what floats above it (the driving pad, the planner, the messages) reads
+  // its real height from --playbar-h, so nothing ends up underneath.
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(keepRoom) : null;
+  function keepRoom() {
+    const { top, height } = bar.getBoundingClientRect();
+    if (height > 0) document.documentElement.style.setProperty('--playbar-h', `${Math.round(window.innerHeight - top)}px`);
+  }
+  observer?.observe(bar);
+
+  return {
+    el: bar,
+    refresh,
+    dispose() {
+      observer?.disconnect();
+      document.documentElement.style.removeProperty('--playbar-h');
+      bar.remove();
+    },
+  };
 }

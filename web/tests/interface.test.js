@@ -514,3 +514,23 @@ describe('full screen button and folded time bar', () => {
   });
 });
 
+describe('room for the time bar', () => {
+  test('the page keeps the real height of the bar in --playbar-h, open or folded', () => {
+    let measure = null;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) {
+        measure = callback;
+      }
+      observe() {}
+      disconnect() {}
+    });
+    setup();
+    const bar = document.querySelector('.playbar');
+    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 164, height: 152 });
+    measure();
+    expect(document.documentElement.style.getPropertyValue('--playbar-h')).toBe('164px');
+    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 52, height: 40 });
+    measure();
+    expect(document.documentElement.style.getPropertyValue('--playbar-h')).toBe('52px');
+  });
+});

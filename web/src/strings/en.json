@@ -211,7 +211,7 @@
   "tutorial.speed.title": "Speed",
   "tutorial.speed.text": "Choose how much simulated time passes for each real second, from 1 hour to 30 days.",
   "tutorial.scene.title": "Drive the rover",
-  "tutorial.scene.text": "On a computer use W/A/S/D or the arrow keys (Shift to go faster); on a phone, the stick in the corner. Reach the landing module, within 25 m: the arrow in the strip at the top points the way, and a sign opens with the story and the data of the place. Happy exploring!",
+  "tutorial.scene.text": "On a computer use W/A/S/D or the arrow keys (Shift to go faster); on a phone, the stick in the corner. Reach the landing module, within 25 m: the arrow in the strip at the top points the way, and a sign opens with the story and the data of the place. The shadows start lightened so you can see the ground; the eye button shows the real light. Happy exploring!",
   "sky.short": "{name} {az}° · {el}°",
   "sky.upShort": "visible",
   "sky.downShort": "hidden",

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_THRESHOLDS } from '../src/metrics/scenario.js';
-import { PREFS_KEY, loadPrefs, sanitizePrefs, startPrefsSync } from '../src/prefs.js';
+import { PREFS_KEY, loadPrefs, openingPrefs, sanitizePrefs, startPrefsSync } from '../src/prefs.js';
 import { createStore } from '../src/state.js';
 
 const DAY = 24 * 3_600_000;
@@ -124,5 +124,16 @@ describe('graphics quality preference', () => {
     startPrefsSync(store, storage);
     store.set({ quality: 'medium' });
     expect(loadPrefs(storage).quality).toBe('medium');
+  });
+});
+
+describe('openingPrefs', () => {
+  test('a first visit starts with the shadows lightened, so the rover can be seen', () => {
+    expect(openingPrefs(memoryStorage())).toMatchObject({ shadowLift: true, lrocTexture: true, viewMode: 'follow', quality: 'auto' });
+  });
+
+  test('a visitor who chose the real light keeps it', () => {
+    const storage = memoryStorage({ [PREFS_KEY]: JSON.stringify({ shadowLift: false }) });
+    expect(openingPrefs(storage).shadowLift).toBe(false);
   });
 });

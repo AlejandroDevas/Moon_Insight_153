@@ -11,7 +11,7 @@ import { startTerrainPreload } from './data/preload.js';
 import { ensureTerrain, loadSite } from './data/siteData.js';
 import { setLocale, t } from './i18n.js';
 import { litStart } from './metrics/overview.js';
-import { loadPrefs, startPrefsSync } from './prefs.js';
+import { openingPrefs, startPrefsSync } from './prefs.js';
 import { parseUrlState, startUrlSync } from './urlState.js';
 import { DEFAULT_THRESHOLDS } from './metrics/scenario.js';
 import { clampTime } from './panel/controls.js';
@@ -89,18 +89,14 @@ async function main() {
     const timeMs = wanted.timeMs === null ? openingTime(sites.get(first)) : clampTime(sites.get(first).eph, wanted.timeMs).timeMs;
     const locale = startingLocale();
     setLocale(locale);
-    const prefs = loadPrefs(); // the choices of the last visit (view, volume, thresholds...)
+    const prefs = openingPrefs(); // the choices of the last visit (view, volume, thresholds...)
     const store = createStore({
       scenarios: { A: { siteId: first, timeMs }, B: null },
       windowMs: 7 * DAY_MS,
       thresholds: { ...DEFAULT_THRESHOLDS },
       playing: false,
       soundEnabled: false,
-      shadowLift: false,
       hazardDemo: false, // the demonstration rates of the hazards: off, they are not realistic
-      lrocTexture: true,
-      viewMode: 'follow',
-      quality: 'auto',
       panelOpen: false,
       locale,
       ...prefs,
