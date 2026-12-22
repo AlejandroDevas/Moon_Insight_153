@@ -4,6 +4,7 @@ import { nextQualityMode } from '../scene/quality.js';
 import { buildUrlSearch } from '../urlState.js';
 import { attachMenu, attachPopover } from './menu.js';
 import { watchPhone } from './phone.js';
+import { showToast } from './toast.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -20,17 +21,6 @@ export const GAME_URL = './juego/index.html';
 
 /** The start screen with the Moon (`web/public/inicio/`); relative, like the game's. */
 export const HOME_URL = './inicio/index.html';
-
-const TOAST_MS = 2200;
-
-/** A short message that fades by itself (a polite status for screen readers too). */
-function showToast(text) {
-  document.querySelector('.toast')?.remove();
-  const toast = el('div', 'toast', text);
-  toast.setAttribute('role', 'status');
-  document.body.append(toast);
-  setTimeout(() => toast.remove(), TOAST_MS);
-}
 
 /** The link to the scenario on screen: this page with its site, date and language. */
 export function shareLink(state, win = window) {
@@ -56,9 +46,10 @@ function toolButton(testId, iconName, onClick) {
  * Beside the menu, a link takes the visitor to the mini-game. On a phone the bar keeps the start screen, the site,
  * one settings panel (view, sound, full screen and language) and the menu.
  * @param {{get(): object, set(p: object): void}} store
- * @param {{analysis: {open(): void}, sites: Map<string, object>, siteList: Array<{id: string, name: string}>, audioCue?: {setEnabled(on: boolean): boolean}, tutorial?: {open(): void}}} deps
+ * @param {{analysis: {open(): void}, sites: Map<string, object>, siteList: Array<{id: string, name: string}>, audioCue?: {setEnabled(on: boolean): boolean}, tutorial?: {open(): void}, onOpenChange?: (id: string, open: boolean, close: () => void) => void}} deps `onOpenChange` hears
+ *   when the menu or one of the small panels opens or closes
  */
-export function createTopBar(store, { analysis, sites, siteList, audioCue, tutorial }) {
+export function createTopBar(store, { analysis, sites, siteList, audioCue, tutorial, onOpenChange }) {
   const header = el('header', 'topbar');
 
   // back to the start screen (the Moon with the landing sites); a plain link, so it also works with the keyboard
@@ -134,7 +125,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     panel.setAttribute('role', 'group');
     panel.append(...children);
     wrap.append(trigger, panel);
-    attachPopover({ trigger, panel });
+    const pop = attachPopover({ trigger, panel, onOpenChange: (open) => onOpenChange?.(testId, open, () => pop.close()) });
     return { wrap, trigger, panel };
   }
   const viewPop = popover('view-menu', 'eyeBubble', view.button, lroc.button, shadow.button);
@@ -214,7 +205,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   gameItem.append(gameItemText, icon('gamepad'));
   menu.append(planner.item, analysisItem.item, compare.item, qualityItem.item, shareItem.item, gameItem, tutorialItem.item);
   menuWrap.append(menuButton, menu);
-  attachMenu({ trigger: menuButton, menu });
+  const mainMenu = attachMenu({ trigger: menuButton, menu, onOpenChange: (open) => onOpenChange?.('menu', open, () => mainMenu.close()) });
 
   // the game lives on its own page: a plain link, so it works as a redirect (and with the keyboard)
   const gameLink = el('a', 'tb-button tb-game');

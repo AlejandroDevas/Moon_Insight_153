@@ -22,6 +22,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media (max-width:520px){#top{padding-right:78px}#hints{gap:6px}#hints li{font-size:.72rem;padding:5px 10px 5px 8px}}
 .tag{position:fixed;transform:translate(12px,-50%);font-size:.72rem;background:#000a;padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap}
 .tag.on{background:var(--acc);color:#1a1405}
+/* the number of a site: a disc, joined by a line to its place when it had to move aside */
+.num{transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:28px;height:28px;padding:0 6px;border:1.5px solid #fff;border-radius:14px;background:#0c0b09d9;font-size:.82rem}
+.num.on{border-color:var(--acc);z-index:1}
+#wires{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#wires line{stroke:#ffffffb3;stroke-width:1.5}
 /* the names would cover each other near the pole: the number is enough, the list below has the names */
 .tag:not(.on) b+span{display:none}
 @media (max-width:720px){.tag b+span{display:none}}
@@ -31,13 +36,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .card,#sites button{pointer-events:auto}
 #sites{display:flex;gap:8px;padding:4px 12px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
 #sites::-webkit-scrollbar{display:none}
+/* the strip fades at its right edge: there are more sites that way */
+#sites:not(.open){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0003);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0003)}
+#sites.open{flex-direction:column;max-height:min(46vh,460px);overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#ffffff59 transparent}
+#sites.open button{width:100%;font-size:.95rem}
+#all{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:44px;margin:0 12px 6px;padding:0 16px;border:1px solid var(--acc);border-radius:999px;background:#0c0b09d9;color:var(--acc);font-size:.92rem;font-weight:600}
+#all::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+#all[aria-expanded='true']::after{transform:translateY(-2px) rotate(225deg)}
+body.chosen #all{display:none}
+@media (max-height:520px){#sites.open{display:grid;grid-template-columns:1fr 1fr}body:has(#sites.open) #hints{display:none}}
 #sites button{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:1px solid #ffffff24;border-radius:999px;background:#0c0b09d9;font-size:.86rem;white-space:nowrap}
 #sites button b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff1f;font-size:.8rem}
 #sites button:hover{border-color:var(--acc)}
 #sites button[aria-pressed='true']{border-color:var(--acc);color:var(--acc)}
 #sites button[aria-pressed='true'] b{background:var(--acc);color:#1a1405}
-#sites button:focus-visible,#go:focus-visible,#x:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@media (min-width:900px){#sites{flex-wrap:wrap;justify-content:center;max-width:980px;margin:0 auto}}
+#all:focus-visible,#sites button:focus-visible,#go:focus-visible,#x:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (min-width:900px) and (min-height:521px){#sites,#sites:not(.open){flex-wrap:wrap;justify-content:center;max-width:980px;margin:0 auto;-webkit-mask-image:none;mask-image:none}#sites.open{flex-direction:row;max-height:none;overflow:visible}#sites.open button{width:auto;font-size:.86rem}#all{display:none}}
 #go{display:block;width:100%;min-height:48px;margin-top:14px;background:var(--acc);color:#1a1405;font-size:1rem;font-weight:700}
 #go:hover{filter:brightness(1.08)}
 body.chosen #hints{display:none}
@@ -77,10 +91,12 @@ body.leaving #dock{display:none}
 <button id="play" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i><span>Play</span></button></section>
 <header id="top"><div class="eb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span id="t0"></span></div><h1 id="t1"></h1><ul id="hints"></ul></header>
 <button id="lang">ES / EN</button>
+<svg id="wires" aria-hidden="true"></svg>
 <div id="tags"></div>
 <div id="dock"><div id="info"><div class="card"><button id="x" aria-label="Cerrar">✕</button><span class="pill" id="iK"></span><h2 id="iN"></h2>
 <div class="kv"><div><span id="iCk"></span><b id="iC"></b></div><div><span id="iDk"></span><b id="iD"></b></div></div>
 <p id="iB"></p><button id="go" type="button"></button></div></div>
+<button id="all" type="button" aria-expanded="false" aria-controls="sites"></button>
 <nav id="sites"></nav></div>
 <div id="err"></div>
 <div id="fade" aria-hidden="true"></div>

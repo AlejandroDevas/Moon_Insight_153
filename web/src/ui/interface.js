@@ -18,7 +18,7 @@ import { createTutorial } from './tutorial.js';
  */
 export function mountInterface(root, store, siteList, sites, { renderTimeline, audioCue }) {
   const playback = createPlayback(store, sites);
-  // on a phone the planner and the Analysis window cover the screen, and Back closes them
+  // on a phone the planner, the Analysis window, the menu and the settings cover the screen, and Back closes them
   const back = createBackToClose();
   const trackOpen = (id, open, close) => {
     if (!open) back.closed(id);
@@ -28,7 +28,7 @@ export function mountInterface(root, store, siteList, sites, { renderTimeline, a
     onOpenChange: (open) => trackOpen('analysis', open, () => analysis.close()),
   });
   const tutorial = createTutorial();
-  const top = createTopBar(store, { analysis, sites, siteList, audioCue, tutorial });
+  const top = createTopBar(store, { analysis, sites, siteList, audioCue, tutorial, onOpenChange: trackOpen });
   const bottom = createPlayBar(store, sites, playback);
   document.body.append(top.el, bottom.el);
 
