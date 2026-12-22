@@ -25,6 +25,7 @@ import { createQualityController, renderScaleFor } from './quality.js';
 import { startFor } from './startPlan.js';
 import { createTrip } from './trip.js';
 import { createHazardCard } from './hazardCard.js';
+import { createHudDetails } from './hudDetails.js';
 import { createHazardFx } from './hazardEffects.js';
 import { buildSiteEvents, hazardSummary } from '../hazards/hazardSchedule.js';
 import { createTouchControls, isTouchDevice } from './touchControls.js';
@@ -120,7 +121,7 @@ export function mountScene(container, store, sites, audioCue = null) {
   const compass = createCompass(hud);
   // the markers keep clear of the readout, the minimap and the (open) sign
   const bodyMarkers = createBodyMarkers(hud, {
-    obstacles: () => [skyReadout.el, minimap.el, hazardCard.el, signOpen ? sign.el : null],
+    obstacles: () => [skyReadout.el, minimap.el, hazardCard.el, compass.el, details.el, touch?.el, signOpen ? sign.el : null],
   });
   const loadingEl = el('div', 'scene-loading');
   loadingEl.setAttribute('role', 'status');
@@ -144,6 +145,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     getHazards: (demo) => hazardsFor(siteId, demo),
     getTime: () => store.get().scenarios.A.timeMs,
   });
+  const details = createHudDetails(hud, hazardCard.el, { onChange: () => invalidate() }); // a new frame: the markers move clear of the panels
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 150_000);
   const input = createInput(window);
@@ -355,6 +357,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     skyCraft?.refreshTexts();
     touch?.refreshTexts();
     minimap.refreshTexts();
+    details.refreshTexts();
     shownBlockReason = null; // the warning text is rebuilt on the next frame in the new language
     routeEl.textContent = t('scene.noRoute');
     sign.setInfo(site.info, getLocale(), siteOverview(site));
@@ -549,7 +552,7 @@ export function mountScene(container, store, sites, audioCue = null) {
     needsRender = false;
     lastCamPos.copy(camera.position);
     lastCamQuat.copy(camera.quaternion);
-    tags.update(camera, container.clientWidth, container.clientHeight, robot, poiBase);
+    tags.update(camera, container.clientWidth, container.clientHeight, robot, poiBase, details.el.offsetTop + details.el.offsetHeight); // 0 where that button is not shown
     bodyMarkers.update(camera, container.clientWidth, container.clientHeight, {
       sun: world.sunDisc.position,
       earth: world.earth.position,

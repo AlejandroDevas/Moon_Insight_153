@@ -6,6 +6,8 @@ import { relativeTo } from './pois.js';
 export const BEACON_HEIGHT_M = 40;
 /** Height (m) above the ground where a landmark's label hangs: just over the lander, or the tip of a beacon. */
 export const tagHeightM = (poi) => (poi.id === 'goal' ? 11 : BEACON_HEIGHT_M + 4);
+/** Room (px) a label takes above the point it hangs from: two lines and its padding. */
+const TAG_HEIGHT_PX = 44;
 const BEACON_COLORS = { goal: 0xd4ad5b, high: 0xe5e0d5, low: 0x8a877e };
 
 function el(tag, className, text) {
@@ -83,16 +85,20 @@ export function createPoiTags(hud) {
     });
   }
 
-  /** Position the labels for the current camera; `robot` gives the live distance. */
-  function update(camera, width, height, robot, baseHeight) {
+  /**
+   * Position the labels for the current camera; `robot` gives the live distance. A label that would reach above
+   * `clearTop` (px) is left out: the controls there would cover part of it.
+   */
+  function update(camera, width, height, robot, baseHeight, clearTop = 0) {
     for (const tag of tags) {
       const { poi } = tag;
       projected.set(poi.x, baseHeight(poi) + tagHeightM(poi), poi.z).project(camera);
       const onScreen = projected.z < 1 && Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05;
-      tag.root.hidden = !onScreen;
-      if (!onScreen) continue;
       const px = ((projected.x + 1) / 2) * width;
       const py = ((1 - projected.y) / 2) * height;
+      const covered = clearTop > 0 && py - TAG_HEIGHT_PX < clearTop;
+      tag.root.hidden = !onScreen || covered;
+      if (tag.root.hidden) continue;
       tag.root.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%)`;
       const distance = Math.round(relativeTo(poi, robot).distanceM);
       if (distance !== tag.shownDistance) {

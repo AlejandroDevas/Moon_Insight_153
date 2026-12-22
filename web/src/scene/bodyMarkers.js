@@ -37,35 +37,26 @@ export function edgeMarker(view, area, fovScale, centre) {
 }
 
 /**
- * Slide a marker along the edge it sits on until it no longer covers any of the `rects` (HUD panels such as
- * the minimap), keeping it inside `area`. `halfW` and `halfH` are half the marker's size.
+ * Slide a marker along the edge it sits on to the nearest place where it covers none of the `rects` (HUD panels
+ * such as the minimap), keeping it inside `area`. `halfW` and `halfH` are half the marker's size. If there is no
+ * such place, it stays where it was.
  * @param {{x: number, y: number}} point centre of the marker
  * @param {Array<{left: number, top: number, right: number, bottom: number}>} rects
  */
 export function avoidRects(point, halfW, halfH, rects, area, gap = 8) {
-  let { x, y } = point;
-  const alongTop = y <= area.top + 1 || y >= area.bottom - 1; // on a horizontal edge: slide sideways
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-  const overlaps = (r, px, py) => !(px + halfW < r.left || px - halfW > r.right || py + halfH < r.top || py - halfH > r.bottom);
-  for (const r of rects) {
-    if (!overlaps(r, x, y)) continue;
-    // the two ways out, the nearer one first; take the first that, kept inside the area, really clears the panel
-    const before = alongTop ? r.left - halfW - gap : r.top - halfH - gap;
-    const after = alongTop ? r.right + halfW + gap : r.bottom + halfH + gap;
-    const current = alongTop ? x : y;
-    const middle = alongTop ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2;
-    const ways = current < middle ? [before, after] : [after, before];
-    for (const way of ways) {
-      const fitted = alongTop ? clamp(way, area.left, area.right) : clamp(way, area.top, area.bottom);
-      const clear = alongTop ? !overlaps(r, fitted, y) : !overlaps(r, x, fitted);
-      if (clear || way === ways[1]) {
-        if (alongTop) x = fitted;
-        else y = fitted;
-        break;
-      }
-    }
-  }
-  return { x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom) };
+  const inArea = (x, y) => ({ x: clamp(x, area.left, area.right), y: clamp(y, area.top, area.bottom) });
+  const clear = ({ x, y }) => rects.every((r) => x + halfW < r.left || x - halfW > r.right || y + halfH < r.top || y - halfH > r.bottom);
+  const start = inArea(point.x, point.y);
+  if (clear(start)) return start;
+  const alongTop = point.y <= area.top + 1 || point.y >= area.bottom - 1; // on a horizontal edge: slide sideways
+  // the places worth trying are just before and just after each panel
+  const spots = rects
+    .flatMap((r) => (alongTop ? [r.left - halfW - gap, r.right + halfW + gap] : [r.top - halfH - gap, r.bottom + halfH + gap]))
+    .map((v) => (alongTop ? inArea(v, start.y) : inArea(start.x, v)))
+    .filter(clear);
+  const moved = (spot) => Math.abs(spot.x - start.x) + Math.abs(spot.y - start.y);
+  return spots.reduce((best, spot) => (best === null || moved(spot) < moved(best) ? spot : best), null) ?? start;
 }
 
 function el(tag, className, text) {
@@ -146,6 +137,7 @@ export function createBodyMarkers(hud, { obstacles = () => [] } = {}) {
       const spot = avoidRects(marker, halfW, halfH, rects, area);
       marker.x = spot.x;
       marker.y = spot.y;
+      rects.push({ left: spot.x - halfW, right: spot.x + halfW, top: spot.y - halfH, bottom: spot.y + halfH }); // the next marker keeps clear of this one
       body.root.style.transform = `translate(${marker.x.toFixed(1)}px, ${marker.y.toFixed(1)}px) translate(-50%, -50%)`;
       body.arrow.style.transform = `rotate(${marker.angleDeg.toFixed(1)}deg)`;
     }

@@ -70,6 +70,18 @@ describe('avoidRects', () => {
     expect(spot.y - 11).toBeGreaterThan(minimap.bottom);
   });
 
+  test('leaving one panel it does not end up on the next one: it goes to the nearest place clear of them all', () => {
+    const stack = [
+      { left: 600, top: 90, right: 790, bottom: 150 },
+      { left: 650, top: 160, right: 790, bottom: 260 }, // too close to the first for a marker to fit between
+    ];
+    for (const rects of [stack, [...stack].reverse()]) {
+      const spot = avoidRects({ x: 780, y: 140 }, 30, 11, rects, AREA);
+      expect(spot.x).toBe(780);
+      expect(spot.y - 11).toBeGreaterThan(260);
+    }
+  });
+
   test('never leaves the free area', () => {
     const wide = { left: 0, top: 0, right: 800, bottom: 600 };
     const spot = avoidRects({ x: 400, y: 80 }, 30, 11, [wide], AREA);
@@ -79,6 +91,20 @@ describe('avoidRects', () => {
 });
 
 describe('createBodyMarkers', () => {
+  test('two bodies in the same direction do not cover each other', () => {
+    const view = document.createElement('div');
+    const markers = createBodyMarkers(view);
+    for (const node of view.querySelectorAll('.scene-body')) {
+      Object.defineProperty(node, 'offsetWidth', { value: 60 });
+      Object.defineProperty(node, 'offsetHeight', { value: 22 });
+    }
+    markers.setVisible({ sun: true, earth: true });
+    const far = new THREE.Vector3(60000, 0, -1000);
+    markers.update(camera, 800, 600, { sun: far, earth: far });
+    const [sunY, earthY] = [...view.querySelectorAll('.scene-body')].map((node) => Number(node.style.transform.match(/, ([-\d.]+)px\)/)[1]));
+    expect(Math.abs(sunY - earthY)).toBeGreaterThanOrEqual(22);
+  });
+
   let hud;
   beforeEach(() => {
     hud = document.createElement('div');

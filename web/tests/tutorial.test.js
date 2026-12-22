@@ -65,6 +65,23 @@ describe('tutorial', () => {
     }
   });
 
+  test('a control out of sight on this screen is explained on the button that leads to it', () => {
+    mount();
+    const box = (left) => () => ({ left, top: 10, right: left + 44, bottom: 54, width: 44, height: 44 });
+    q('view-menu').getBoundingClientRect = box(200); // on a phone the language waits in the settings panel
+    q('menu-toggle').getBoundingClientRect = box(300); // and the game in the menu
+    const tutorial = createTutorial();
+    tutorial.open({ full: true });
+    const next = () => q('tutorial-next').click();
+    const ring = document.querySelector('.tut-ring');
+    next();
+    expect(title()).toBe('Idioma');
+    expect(ring.style.left).toBe('195px');
+    while (title() !== es['tutorial.game.title']) next();
+    expect(ring.style.left).toBe('295px');
+    tutorial.close();
+  });
+
   test('opens on the first visit with the welcome, and not again once it was seen', () => {
     const tutorial = createTutorial();
     expect(tutorial.openIfFirstVisit()).toBe(true);

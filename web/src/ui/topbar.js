@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { nextQualityMode } from '../scene/quality.js';
 import { buildUrlSearch } from '../urlState.js';
 import { attachMenu, attachPopover } from './menu.js';
+import { watchPhone } from './phone.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -52,7 +53,8 @@ function toolButton(testId, iconName, onClick) {
  * The top bar: the name of the app, the language and the site on the left; the 3D view toggles (from right to
  * left: sound, lighten shadows, LROC image, free view) and a drop-down menu on the right. The menu
  * opens the planner panel and the Analysis window, switches Compare on and off and starts the tutorial.
- * Beside the menu, a link takes the visitor to the mini-game.
+ * Beside the menu, a link takes the visitor to the mini-game. On a phone the bar keeps the start screen, the site,
+ * one settings panel (view, sound, full screen and language) and the menu.
  * @param {{get(): object, set(p: object): void}} store
  * @param {{analysis: {open(): void}, sites: Map<string, object>, siteList: Array<{id: string, name: string}>, audioCue?: {setEnabled(on: boolean): boolean}, tutorial?: {open(): void}}} deps
  */
@@ -137,6 +139,11 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   }
   const viewPop = popover('view-menu', 'eyeBubble', view.button, lroc.button, shadow.button);
   const audioPop = popover('audio-menu', 'speaker', volumeRow, sound.button);
+  const settingsIcon = icon('sliders'); // on a phone, in place of the eye: that panel holds more than the view
+  const eyeIcon = viewPop.trigger.firstElementChild;
+  const localeRow = el('label', 'tb-pop-row');
+  const localeText = el('span');
+  localeRow.append(localeText);
   const tools = el('div', 'topbar-tools');
   const fullscreen = el('button', 'tb-button tb-fullscreen');
   fullscreen.type = 'button';
@@ -148,8 +155,8 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   });
   function syncFullscreen() {
     const on = Boolean(document.fullscreenElement);
-    fullscreen.replaceChildren(icon(on ? 'fullscreenExit' : 'fullscreen'));
     const label = t(on ? 'ui.exitFullscreen' : 'ui.fullscreen');
+    fullscreen.replaceChildren(icon(on ? 'fullscreenExit' : 'fullscreen'), el('span', 'tb-label', label));
     fullscreen.setAttribute('aria-label', label);
     fullscreen.title = label;
     fullscreen.setAttribute('aria-pressed', String(on));
@@ -218,13 +225,35 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
 
   header.append(homeLink, brand, locale, site, el('div', 'topbar-spacer'), tools, gameLink, menuWrap);
 
+  let phone = false;
+  /** Puts the sound, full screen and language controls where they go on this screen. They are the same controls, moved. */
+  function placeControls() {
+    if (phone) {
+      localeRow.append(locale);
+      viewPop.panel.append(volumeRow, sound.button, fullscreen, localeRow);
+    } else {
+      audioPop.panel.append(volumeRow, sound.button);
+      tools.append(fullscreen);
+      brand.after(locale);
+      localeRow.remove();
+    }
+    audioPop.wrap.hidden = phone;
+    viewPop.trigger.firstElementChild.replaceWith(phone ? settingsIcon : eyeIcon);
+  }
+  const unwatch = watchPhone((next) => {
+    phone = next;
+    placeControls();
+    refresh(store.get());
+  });
+
   /** Text, state and availability of every control for the current state. */
   function refresh(state) {
     document.documentElement.lang = state.locale;
     kicker.textContent = t('app.kicker');
-    viewPop.panel.setAttribute('aria-label', t('ui.groupView'));
+    viewPop.panel.setAttribute('aria-label', t(phone ? 'ui.settings' : 'ui.groupView'));
+    localeText.textContent = t('ctl.language');
     audioPop.panel.setAttribute('aria-label', t('ui.groupSound'));
-    for (const [pop, key] of [[viewPop, 'ctl.view'], [audioPop, 'ctl.audio']]) {
+    for (const [pop, key] of [[viewPop, phone ? 'ui.settings' : 'ctl.view'], [audioPop, 'ctl.audio']]) {
       pop.trigger.setAttribute('aria-label', t(key));
       pop.trigger.title = t(key);
     }
@@ -280,5 +309,14 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     tutorialItem.text.textContent = t('ui.menuTutorial');
   }
 
-  return { el: header, refresh, menu: { button: menuButton, list: menu } };
+  return {
+    el: header,
+    refresh,
+    menu: { button: menuButton, list: menu },
+    dispose() {
+      unwatch();
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      header.remove();
+    },
+  };
 }
