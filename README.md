@@ -12,7 +12,7 @@ Responde a la pregunta de planificación —¿qué sitio y qué fecha dan mejor 
 - **Ventana de Análisis:** mejores ventanas de aterrizaje de 2026 a 2030, calendario de luz, gráfico polar del cielo y comparación de los nueve sitios con exportación a CSV.
 - **Escena 3D:** terreno LOLA real de 5 m con sombras reales, un rover NASA que se conduce hasta el módulo de aterrizaje del sitio, señales con datos del lugar, una Tierra con imagen NASA que gira con la hora, polvo con gravedad lunar y, en seis sitios, un mapa de tonos de imágenes LROC.
 - **Nueve sitios con datos reales:** Connecting Ridge (Site 01), Shackleton Rim (Site 04), Nobile Rim 1 (Site 06), Haworth y Malapert Massif (Site 23), y desde ahora Nobile Rim 2 (DM2), de Gerlache Rim (Site 11), Peak Near Shackleton (Site 07) y Leibnitz Beta Plateau (Site 20). Cuáles son y por qué esos: [Sitios de aterrizaje de Artemis](#sitios-de-aterrizaje-de-artemis).
-- **Español e inglés**, todo estático y sin servidor, y funciona sin conexión (la página no hace peticiones a terceros; una prueba lo vigila, también para el [juego](#juego-misión-rescate-lunar)).
+- **Español e inglés**, todo estático y sin servidor propio: la página no hace peticiones a terceros (una prueba lo vigila, también para el [juego](#juego-misión-rescate-lunar)).
 
 ## Estado del proyecto
 
@@ -89,7 +89,7 @@ La escena muestra el sitio seleccionado en el escenario A a pantalla completa; l
 - **Sonido (opcional):** apagado por defecto. El botón "Activar sonido" crea el audio solo cuando lo pulsas (los navegadores no permiten sonar antes) y suena en tres momentos: una llamada de radio al abrirse el cartel (tono de entrada Quindar de 2525 Hz, un soplo de estática y tono de salida de 2475 Hz, como en las comunicaciones del Apolo), un clic breve al usar un botón o selector de la barra, y un motivo corto cuando cambia el veredicto del escenario A (tres notas ascendentes en *Viable*, dos iguales en *Dudoso*, dos descendentes en *No viable*; no suena mientras corre la animación). Al activar el sonido también suena una música ambiental generativa (un bordón grave en re y la, con notas largas y suaves de la escala pentatónica de re menor y una reverberación sintética); su filtro se abre con la elevación del Sol del escenario A, así que la música se ilumina con la luz y se oscurece hacia la noche lunar. Un deslizador de volumen, a la izquierda del botón de sonido en la barra superior, ajusta todo el sonido. Todo se sintetiza con Web Audio: no hay archivos de audio ni licencias que atribuir. Mientras el rover avanza suena además un zumbido grave de motor, cuyo tono y volumen siguen la velocidad (y que calla en cuanto se detiene): es lo que se oiría a través del propio chasis, no un sonido del paisaje, y por eso solo pasa el rumbo grave. La música es banda sonora, no un sonido de la Luna: no hay sonido ambiente del paisaje a propósito, porque en la Luna no hay atmósfera y el sonido no viaja. Si el navegador no soporta Web Audio, el botón queda apagado.
 - **Límite de pendiente por sitio:** cada sitio usa el más bajo de 15°, 20°… 45° con el que la meta sigue siendo alcanzable desde ~400 m: 15° en Connecting Ridge, Haworth, Malapert y los cuatro sitios nuevos, 20° en Nobile Rim 1 y 35° en el borde de Shackleton (una pared de cráter). El robot no entra en terreno más empinado (se detiene y avisa; distingue "pendiente de más de N°" de "límite del terreno cartografiado") y la ayuda de la escena muestra el límite.
 - **Accesibilidad:** el cartel cerrado no se expone a lectores de pantalla ni al foco, las etiquetas del mapa tienen una lista equivalente para lectores de pantalla, el lienzo 3D tiene etiqueta, `<html lang>` sigue al idioma de la interfaz y las teclas con Ctrl/Alt/Meta no se capturan.
-- **Carga y errores:** al elegir un sitio cuyo terreno aún no está, un aviso muestra el porcentaje descargado; si falla (conexión caída), dice qué sitio no cargó y ofrece **Reintentar**. Sin WebGL, o en un sitio sin terreno, la escena muestra un aviso centrado con una pista (activar la aceleración por hardware, actualizar o probar otro navegador) y un botón **Abrir el planificador**, que sigue funcionando.
+- **Carga y errores:** si falla la conexión al abrir la página, la pantalla de carga se queda, lo dice y ofrece **Reintentar** (vuelve a pedir los datos sin recargar; `web/src/ui/splash.js`). Si lo que no llega es el propio programa, lo dice un script corto escrito en cada HTML. En la pantalla de inicio pasa lo mismo con la lista de sitios, y si el navegador no tiene gráficos 3D la lista ocupa el lugar de la Luna (clase `flat` en `web/inicio/`), así que siempre se puede entrar a un sitio. Ya dentro, al elegir un sitio cuyo terreno aún no está, un aviso muestra el porcentaje descargado; si falla (conexión caída), dice qué sitio no cargó y ofrece **Reintentar**. Sin WebGL, o en un sitio sin terreno, la escena muestra un aviso centrado con una pista (activar la aceleración por hardware, actualizar o probar otro navegador) y un botón **Abrir el planificador**, que sigue funcionando.
 
 ## Juego: Misión Rescate Lunar
 
@@ -252,7 +252,7 @@ Citar para la topografía: Barker, M. K. et al. (2021), *Improved LOLA Elevation
 
 - `DEMO/VideoDEMO.mp4`: vídeo de demostración de la aplicación.
 - `docs/entregables/`: documentos del equipo en Word. `Analisis_Moon_Insight_153.docx` y `Analisis_Moon_Insight_153_completo.docx` son el análisis del proyecto (el segundo, en su versión completa) y `Bitacora_Insight_Moon_153.docx` es la bitácora.
-- `Juego/`: el HTML original del juego «Misión Rescate Lunar», tal como llegó antes de integrarlo; la versión que usa la aplicación (sin conexión y con inglés) es `web/public/juego/`.
+- `Juego/`: el HTML original del juego «Misión Rescate Lunar», tal como llegó antes de integrarlo; la versión que usa la aplicación (sin peticiones a terceros y con inglés) es `web/public/juego/`.
 - `docs/superpowers/` y `docs/diseno-interfaz.md`: diseños y planes; `INVESTIGACION_TECNOLOGIAS.md` e `docs/investigacion-audio.md`: investigación.
 
 ## Equipo
@@ -275,7 +275,7 @@ El proyecto se hizo con ayuda de herramientas de IA, y se declaran aquí. El equ
 | **Cursor** | **Codificación:** la interfaz y el rendimiento. | Las reglas de dirección visual `.cursor/rules/ui-design.mdc` y el commit «Actualiza interfaz y rendimiento». Esas reglas describen el diseño anterior (panel fijo a la derecha); la interfaz actual está en `docs/diseno-interfaz.md` |
 | **Gemini** (Google) | **Investigación** y documentos del proyecto. | No deja marcas en el historial: esta fila se basa en lo que declaró el equipo |
 
-No se usó ChatGPT ni otras herramientas de IA. Estas herramientas se usaron para construir el proyecto, no forman parte de él: la aplicación no contiene ningún modelo de IA ni llama a ningún servicio de IA, y funciona sin conexión.
+No se usó ChatGPT ni otras herramientas de IA. Estas herramientas se usaron para construir el proyecto, no forman parte de él: la aplicación no contiene ningún modelo de IA ni llama a ningún servicio de IA.
 
 ## Límites conocidos (léelos antes de usar los números)
 

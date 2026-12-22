@@ -18,6 +18,19 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+  /* If the program does not arrive (no connection), nothing else on the page can say so. */
+  addEventListener('error', function (e) {
+    if (!e.target || e.target.tagName !== 'SCRIPT') return;
+    var en = /[?&]lang=en/.test(location.search);
+    try { en = en || (!/[?&]lang=es/.test(location.search) && localStorage.getItem('inside-moon-153.lang') === 'en'); } catch (x) { /* Spanish */ }
+    var retry = document.getElementById('errRetry');
+    document.getElementById('errText').textContent = en ? 'The page could not be loaded. Check the connection.' : 'No se pudo cargar la página. Comprueba la conexión.';
+    retry.textContent = en ? 'Try again' : 'Reintentar';
+    retry.onclick = function () { location.reload(); };
+    document.getElementById('err').hidden = false;
+  }, true);
+</script>
 <style>
 :root{--bg:#090909;--fg:#f4f1e9;--mut:#aaa69b;--card:#14120fe6;--acc:#d4ad5b}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Barlow,system-ui,sans-serif}
@@ -81,7 +94,17 @@ body.chosen #hints{display:none}
 .card p{margin:10px 0 0;font-size:.92rem;line-height:1.45;color:var(--mut)}
 button{padding:12px;border:0;border-radius:9px;background:#ffffff18;color:var(--fg);font-size:.92rem;cursor:pointer}
 #x{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0}
-#err{position:fixed;inset:40% 0 auto;text-align:center;padding:14px;background:#000c;color:#ff9a9a;display:none}
+[hidden]{display:none!important}
+#err{position:fixed;z-index:7;left:50%;top:44%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:18px;text-align:center;border:1px solid #ffffff1f;border-radius:14px;background:#14120ff2;font-size:.98rem;line-height:1.45}
+#err p{margin:0 0 14px}
+#errRetry{min-height:44px;padding:0 22px;background:var(--acc);color:#1a1405;font-weight:700}
+#errRetry:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+#note{margin:12px 0 0;max-width:80ch;font-size:.92rem;line-height:1.45;color:var(--mut)}
+/* no 3D graphics: no Moon to turn, so the list of sites takes its place */
+.flat canvas,.flat #tags,.flat #wires,.flat #hints{display:none}
+.flat:not(.chosen) #dock{top:calc(env(safe-area-inset-top,0px) + 124px);bottom:auto;padding-bottom:0;background:none}
+.flat #sites.open{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 140px)}
+.flat #all{display:none}
 #intro{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 72px) 16px calc(env(safe-area-inset-bottom,0px) + 56px);pointer-events:none;transition:opacity .7s,transform .7s}
 #intro.off{opacity:0;transform:scale(1.04)}
 #intro h1{margin:0;text-align:center;font-size:clamp(1.6rem,6.5vw,3.4rem);font-weight:600;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 24px #ffffff59,0 0 60px #93c5fd33;animation:rev 1.25s cubic-bezier(.16,1,.3,1) both,glow 4s ease-in-out 1.25s infinite}
@@ -105,7 +128,7 @@ body.leaving #dock{display:none}
 <canvas id="c"></canvas>
 <section id="intro"><div><h1>Moon Insight 153</h1><p id="introS"></p></div>
 <button id="play" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i><span>Play</span></button></section>
-<header id="top"><div class="eb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span id="t0"></span></div><h1 id="t1"></h1><ul id="hints"></ul></header>
+<header id="top"><div class="eb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span id="t0"></span></div><h1 id="t1"></h1><ul id="hints"></ul><p id="note" hidden></p></header>
 <button id="lang">ES / EN</button>
 <svg id="wires" aria-hidden="true"></svg>
 <div id="tags"></div>
@@ -114,7 +137,7 @@ body.leaving #dock{display:none}
 <p id="iB"></p><button id="go" type="button"></button></div></div>
 <button id="all" type="button" aria-expanded="false" aria-controls="sites"></button>
 <nav id="sites"></nav></div>
-<div id="err"></div>
+<div id="err" role="alert" hidden><p id="errText"></p><button id="errRetry" type="button"></button></div>
 <div id="fade" aria-hidden="true"></div>
 <script type="module" src="./start.js"></script>
 </body>

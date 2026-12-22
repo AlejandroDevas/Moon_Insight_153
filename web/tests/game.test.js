@@ -74,7 +74,7 @@ describe('the game button in the top bar', () => {
       const { target } = TUTORIAL_STEPS.find((step) => step.id === id);
       expect(document.querySelector(target), id).not.toBeNull();
     }
-    expect(en['tutorial.game.text']).toContain('offline');
+    expect(en['tutorial.game.text']).not.toMatch(/NASA|offline/); // it is the team's game, and nothing keeps it for later
   });
 });
 
