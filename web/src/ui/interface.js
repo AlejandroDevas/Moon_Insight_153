@@ -79,7 +79,7 @@ export function mountInterface(root, store, siteList, sites, { renderTimeline, a
       document.removeEventListener('keydown', onShortcut);
       tutorial.dispose();
       analysis.dispose();
-      top.el.remove();
+      top.dispose();
       bottom.dispose();
     },
   };

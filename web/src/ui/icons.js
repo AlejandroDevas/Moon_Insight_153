@@ -23,6 +23,8 @@ const PATHS = {
   speaker: '<path d="M5 10v4h3.5L13 18V6L8.5 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/>',
   fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   fullscreenExit: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.2 8.5 4.5 8.5-4.5"/>',
   zoom: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8 10.5h5"/>',
   meteor: '<path d="M3.5 3.5 10 10"/><circle cx="16.5" cy="16.5" r="3.5"/>',
   quake: '<path d="M2.5 12H6l2-4.5 3 9 2.5-6.5 2 2h6"/>',

@@ -3,15 +3,16 @@ import { t } from '../i18n.js';
 /**
  * Every step of the tutorial, in order. `target` is a CSS selector of the control the step explains; a step
  * without one (the welcome and the last, about the 3D scene) is shown in the middle of the screen.
+ * `hiddenIn` is the button that leads to the control where it is out of sight (on a phone).
  * `essential` marks the short tour a first-time visitor gets; the last step of that tour offers the rest.
  */
 export const TUTORIAL_STEPS = [
   { id: 'welcome', target: null, essential: true },
-  { id: 'locale', target: '[data-testid="locale"]' },
+  { id: 'locale', target: '[data-testid="locale"]', hiddenIn: '[data-testid="view-menu"]' },
   { id: 'site', target: '[data-testid="site-top"]', essential: true },
   { id: 'view', target: '[data-testid="view-menu"]' },
-  { id: 'sound', target: '[data-testid="audio-menu"]' },
-  { id: 'game', target: '[data-testid="game-link"]' },
+  { id: 'sound', target: '[data-testid="audio-menu"]', hiddenIn: '[data-testid="view-menu"]' },
+  { id: 'game', target: '[data-testid="game-link"]', hiddenIn: '[data-testid="menu-toggle"]' },
   { id: 'menu', target: '[data-testid="menu-toggle"]' },
   { id: 'play', target: '[data-testid="play-toggle"]', essential: true },
   { id: 'skips', target: '.pb-transport' },
@@ -71,9 +72,10 @@ export function createTutorial() {
   function place() {
     if (!root) return;
     const step = steps[index];
-    const node = step.target ? document.querySelector(step.target) : null;
-    const rect = node?.getBoundingClientRect();
-    const visible = rect && rect.width > 0 && rect.height > 0;
+    const rect = [step.target, step.hiddenIn]
+      .map((selector) => (selector ? document.querySelector(selector)?.getBoundingClientRect() : null))
+      .find((box) => box && box.width > 0 && box.height > 0);
+    const visible = Boolean(rect);
     root.classList.toggle('tut-centered', !visible);
     const width = card.offsetWidth;
     const height = card.offsetHeight;

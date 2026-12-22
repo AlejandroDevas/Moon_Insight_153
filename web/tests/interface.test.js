@@ -534,3 +534,74 @@ describe('room for the time bar', () => {
     expect(document.documentElement.style.getPropertyValue('--playbar-h')).toBe('52px');
   });
 });
+
+describe('top bar on a phone', () => {
+  /** A matchMedia whose answer can change, as when the visitor turns the phone or resizes the window. */
+  function stubPhone(matches) {
+    const listeners = new Set();
+    const query = { matches, addEventListener: (_, fn) => listeners.add(fn), removeEventListener: (_, fn) => listeners.delete(fn) };
+    vi.stubGlobal('matchMedia', () => query);
+    return {
+      listeners,
+      set(next) {
+        query.matches = next;
+        for (const fn of listeners) fn({ matches: next });
+      },
+    };
+  }
+  const panelOf = (id) => q(id).parentElement.querySelector('.tb-pop');
+
+  test('one panel gathers the view, the sound, full screen and the language', () => {
+    stubPhone(true);
+    setup();
+    const panel = panelOf('view-menu');
+    for (const id of ['view-toggle', 'lroc-toggle', 'shadow-lift-toggle', 'volume', 'sound-toggle', 'fullscreen-toggle', 'locale']) {
+      expect(panel.contains(q(id)), id).toBe(true);
+    }
+    expect(q('view-menu').getAttribute('aria-label')).toBe('Ajustes');
+    expect(q('audio-menu').parentElement.hidden).toBe(true);
+  });
+
+  test('on a wide screen everything stays in the bar', () => {
+    stubPhone(false);
+    setup();
+    expect(panelOf('audio-menu').contains(q('sound-toggle'))).toBe(true);
+    expect(q('locale').parentElement.className).toBe('topbar');
+    expect(q('view-menu').getAttribute('aria-label')).toBe('Vista');
+  });
+
+  test('changing the size moves the controls there and back in the same order', () => {
+    const phone = stubPhone(false);
+    setup();
+    const order = () => [...document.querySelectorAll('.topbar [data-testid]')].map((node) => node.dataset.testid);
+    const wide = order();
+    phone.set(true);
+    expect(order()).not.toEqual(wide);
+    phone.set(false);
+    expect(order()).toEqual(wide);
+    expect(q('audio-menu').parentElement.hidden).toBe(false);
+  });
+
+  test('the language still works from the panel', () => {
+    stubPhone(true);
+    const { store } = setup();
+    q('locale').value = 'en';
+    q('locale').dispatchEvent(new Event('change'));
+    expect(store.get().locale).toBe('en');
+    expect(q('view-menu').getAttribute('aria-label')).toBe('Settings');
+  });
+
+  test('full screen says what it does with words, since in the panel it is a row', () => {
+    stubPhone(true);
+    setup();
+    expect(q('fullscreen-toggle').textContent).toBe('Pantalla completa');
+  });
+
+  test('dispose stops listening to the screen size', () => {
+    const phone = stubPhone(true);
+    const { ui } = setup();
+    expect(phone.listeners.size).toBe(1);
+    ui.dispose();
+    expect(phone.listeners.size).toBe(0);
+  });
+});
