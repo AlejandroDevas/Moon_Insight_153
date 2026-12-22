@@ -2,7 +2,9 @@ import { formatDuration, getLocale, t } from '../i18n.js';
 import { horizonAt } from '../metrics/visibility.js';
 import { bestWindows, lightCalendar } from '../metrics/overview.js';
 import { evaluateScenario, viability } from '../metrics/scenario.js';
+import { watchPhone } from '../ui/phone.js';
 import { clampTime } from './controls.js';
+import { dayMonth } from './utcAxis.js';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -48,6 +50,24 @@ function section(titleKey, helpText) {
   return wrap;
 }
 
+/**
+ * Makes a table ready to be drawn as cards on a phone (see panel.css): each cell carries the name of its column,
+ * and the roles are written out, because a table that is not laid out as one stops being announced as one.
+ */
+function labelCells(table) {
+  const heads = [...table.querySelectorAll('th')];
+  table.setAttribute('role', 'table');
+  for (const group of table.querySelectorAll('thead, tbody')) group.setAttribute('role', 'rowgroup');
+  for (const row of table.querySelectorAll('tr')) row.setAttribute('role', 'row');
+  for (const head of heads) head.setAttribute('role', 'columnheader');
+  for (const row of table.querySelectorAll('tbody tr')) {
+    [...row.children].forEach((cell, i) => {
+      cell.setAttribute('role', 'cell');
+      if (heads[i].textContent) cell.dataset.label = heads[i].textContent;
+    });
+  }
+}
+
 /* ---------- best landing windows ---------- */
 
 function renderBest(site, state, thresholds, onPick) {
@@ -89,33 +109,36 @@ function renderBest(site, state, thresholds, onPick) {
     body.append(row);
   }
   table.append(body);
+  labelCells(table);
   wrap.append(table);
   return wrap;
 }
 
 /* ---------- 30-day light calendar ---------- */
 
-function renderCalendar(site, state) {
+/** `stacked` (a phone) puts the Earth under the Sun: side by side, the text would shrink to half its size. */
+function renderCalendar(site, state, stacked) {
   const wrap = section('analysis.calendar', t('analysis.calendarHelp'));
   const calendar = lightCalendar(site, state.startMs, CALENDAR_DAYS);
   const CELL_W = 9;
   const CELL_H = 8;
-  const LEFT = 44;
-  const TOP = 22;
+  const LEFT = stacked ? 62 : 44;
+  const TOP = stacked ? 34 : 22;
   const GAP = 34;
   const blockW = 24 * CELL_W;
-  const width = LEFT + blockW * 2 + GAP + 8;
-  const height = TOP + CALENDAR_DAYS * CELL_H + 8;
-  const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'analysis-svg', role: 'img', 'aria-label': t('analysis.calendar') });
+  const blockH = CALENDAR_DAYS * CELL_H;
+  const width = LEFT + blockW + 8 + (stacked ? 0 : blockW + GAP);
+  const height = (TOP + blockH + 8) * (stacked ? 2 : 1);
+  const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: `analysis-svg${stacked ? ' analysis-stacked' : ''}`, role: 'img', 'aria-label': t('analysis.calendar') });
   chart.dataset.testid = 'calendar';
 
   const blocks = [
-    { cells: calendar.sun, x: LEFT, cls: 'cal-sun', label: t('analysis.sunCal') },
-    { cells: calendar.earth, x: LEFT + blockW + GAP, cls: 'cal-earth', label: t('analysis.earthCal') },
+    { cells: calendar.sun, x: LEFT, top: TOP, cls: 'cal-sun', label: t('analysis.sunCal') },
+    { cells: calendar.earth, x: stacked ? LEFT : LEFT + blockW + GAP, top: stacked ? TOP + blockH + 8 + TOP : TOP, cls: 'cal-earth', label: t('analysis.earthCal') },
   ];
   for (const block of blocks) {
-    chart.append(svg('text', { x: block.x, y: 10, class: 'chart-label chart-title' }, block.label));
-    chart.append(svg('rect', { x: block.x, y: TOP, width: blockW, height: CALENDAR_DAYS * CELL_H, class: 'cal-bg' }));
+    chart.append(svg('text', { x: block.x, y: block.top - (stacked ? 21 : 12), class: 'chart-label chart-title' }, block.label));
+    chart.append(svg('rect', { x: block.x, y: block.top, width: blockW, height: blockH, class: 'cal-bg' }));
     for (let day = 0; day < CALENDAR_DAYS; day++) {
       let hour = 0;
       while (hour < 24) {
@@ -126,7 +149,7 @@ function renderCalendar(site, state) {
           chart.append(
             svg('rect', {
               x: block.x + hour * CELL_W,
-              y: TOP + day * CELL_H,
+              y: block.top + day * CELL_H,
               width: (end - hour) * CELL_W,
               height: CELL_H - 0.6,
               class: value === 1 ? block.cls : 'cal-nodata',
@@ -137,13 +160,15 @@ function renderCalendar(site, state) {
       }
     }
     for (const h of [0, 6, 12, 18, 24]) {
-      chart.append(svg('text', { x: block.x + h * CELL_W, y: TOP - 4, class: 'chart-label', 'text-anchor': 'middle' }, String(h)));
+      chart.append(svg('text', { x: block.x + h * CELL_W, y: block.top - 4, class: 'chart-label', 'text-anchor': 'middle' }, String(h)));
     }
   }
-  for (let day = 0; day < CALENDAR_DAYS; day += 5) {
-    chart.append(
-      svg('text', { x: LEFT - 5, y: TOP + day * CELL_H + CELL_H - 1, class: 'chart-label', 'text-anchor': 'end' }, dateText(state.startMs + day * DAY_MS).slice(5)),
-    );
+  for (const { top } of stacked ? blocks : blocks.slice(0, 1)) {
+    for (let day = 0; day < CALENDAR_DAYS; day += 5) {
+      chart.append(
+        svg('text', { x: LEFT - 5, y: top + day * CELL_H + CELL_H - 1, class: 'chart-label', 'text-anchor': 'end' }, dayMonth(state.startMs + day * DAY_MS)),
+      );
+    }
   }
   wrap.append(chart, el('p', 'analysis-axis', t('analysis.hourAxis')));
   return wrap;
@@ -278,6 +303,7 @@ function renderComparison(siteList, sites, state, thresholds) {
     body.append(tr);
   }
   table.append(body);
+  labelCells(table);
 
   const csv = el('button', 'analysis-link', t('analysis.csv'));
   csv.type = 'button';
@@ -304,8 +330,9 @@ function renderComparison(siteList, sites, state, thresholds) {
  * @param {{get(): object, set(p: object): void, subscribe(fn: Function): () => void}} store
  * @param {Array<{id: string, name: string}>} siteList
  * @param {Map<string, object>} sites
+ * @param {{onOpenChange?: (open: boolean) => void}} [options]
  */
-export function createAnalysis(store, siteList, sites) {
+export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
   const overlay = el('div', 'analysis');
   overlay.hidden = true;
   overlay.dataset.testid = 'analysis';
@@ -319,6 +346,7 @@ export function createAnalysis(store, siteList, sites) {
   let opener = null;
   let state = { siteId: null, startMs: 0, stayMs: DEFAULT_STAY_MS };
   let shownLocale = null;
+  let phone = false;
 
   function update(patch) {
     state = { ...state, ...patch };
@@ -374,7 +402,7 @@ export function createAnalysis(store, siteList, sites) {
     controls.append(field(t('analysis.site'), siteSelect), field(t('analysis.start'), start), field(t('analysis.stay'), stay));
 
     const grid = el('div', 'analysis-grid');
-    grid.append(renderBest(site, state, thresholds, pick), renderCalendar(site, state), renderSky(site, state));
+    grid.append(renderBest(site, state, thresholds, pick), renderCalendar(site, state, phone), renderSky(site, state));
     const note = el('p', 'analysis-note', t('analysis.dataNote'));
     dialog.replaceChildren(header, controls, grid, renderComparison(siteList, sites, state, thresholds), note);
   }
@@ -410,6 +438,7 @@ export function createAnalysis(store, siteList, sites) {
     document.body.classList.add('analysis-open');
     document.addEventListener('keydown', trapFocus);
     dialog.querySelector('[data-testid="analysis-close"]')?.focus();
+    onOpenChange?.(true);
   }
 
   function close() {
@@ -420,6 +449,7 @@ export function createAnalysis(store, siteList, sites) {
     document.removeEventListener('keydown', trapFocus);
     dialog.replaceChildren();
     if (opener && typeof opener.focus === 'function') opener.focus();
+    onOpenChange?.(false);
   }
 
   overlay.addEventListener('mousedown', (event) => {
@@ -429,6 +459,10 @@ export function createAnalysis(store, siteList, sites) {
   const unsubscribe = store.subscribe((next) => {
     if (open && next.locale !== shownLocale) render();
   });
+  const unwatch = watchPhone((next) => {
+    phone = next;
+    if (open) render();
+  });
 
   return {
     el: overlay,
@@ -437,6 +471,7 @@ export function createAnalysis(store, siteList, sites) {
     isOpen: () => open,
     dispose() {
       unsubscribe();
+      unwatch();
       document.removeEventListener('keydown', trapFocus);
       overlay.remove();
     },

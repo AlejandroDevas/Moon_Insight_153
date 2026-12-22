@@ -2,8 +2,9 @@ import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { createScrubber } from './scrub.js';
 import { timelineData } from './timelineData.js';
-import { utcTzDate } from './utcAxis.js';
+import { axisDates, dayMonth, utcTzDate } from './utcAxis.js';
 import { t } from '../i18n.js';
+import { isPhone } from '../ui/phone.js';
 
 const SUN = '#d4ad5b';
 const EARTH = '#e5e0d5';
@@ -24,17 +25,21 @@ export function renderTimeline(el, site, fromMs, toMs, cursorMs, { onScrub, getT
     {
       width: Math.max(el.clientWidth, 240),
       height: 220,
-      legend: { show: true },
+      legend: {
+        show: true,
+        live: !isPhone(), // on a phone, just the names: the card above has the figures
+        markers: { dash: (u, i) => (u.series[i].dash ? 'dashed' : 'solid') }, // like the line it stands for
+      },
       cursor: { drag: { x: false, y: false } }, // dragging scrubs the time instead of zooming
       scales: { x: { time: true } },
       tzDate: utcTzDate,
-      axes: [{ ...axis, label: t('chart.utc') }, { ...axis, label: t('chart.elevation') }],
+      axes: [{ ...axis, label: t('chart.utc'), values: axisDates }, { ...axis, label: t('chart.elevation') }],
       series: [
-        {},
-        { label: t('card.sunEl'), stroke: SUN, width: 2 },
-        { label: `${t('card.sunEl')} · ${t('chart.horizon')}`, stroke: SUN, width: 1, dash: [5, 4] },
-        { label: t('card.earthEl'), stroke: EARTH, width: 2 },
-        { label: `${t('card.earthEl')} · ${t('chart.horizon')}`, stroke: EARTH, width: 1, dash: [5, 4] },
+        { label: t('chart.time'), value: (_plot, s) => (s == null ? '--' : `${dayMonth(s * 1000)}, ${new Date(s * 1000).toISOString().slice(11, 16)}`) },
+        { label: t('chart.sun'), stroke: SUN, width: 2 },
+        { label: t('chart.sunHorizon'), stroke: SUN, width: 1, dash: [5, 4] },
+        { label: t('chart.earth'), stroke: EARTH, width: 2 },
+        { label: t('chart.earthHorizon'), stroke: EARTH, width: 1, dash: [5, 4] },
       ],
       hooks: {
         draw: [
