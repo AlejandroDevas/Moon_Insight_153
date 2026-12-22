@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Misión Rescate Lunar: Polo Sur</title>
+    <meta name="description" content="Un juego sobre el polo sur de la Luna: ayuda a la tripulación a completar cinco misiones con tu astronauta y su rover.">
+    <link rel="icon" type="image/svg+xml" href="../icon.svg">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <meta name="theme-color" content="#090909">
+    <!-- what messaging apps and social networks show for the link; they need full addresses -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Moon Insight 153">
+    <meta property="og:title" content="Misión Rescate Lunar: Polo Sur">
+    <meta property="og:description" content="Un juego sobre el polo sur de la Luna: ayuda a la tripulación a completar cinco misiones con tu astronauta y su rover.">
+    <meta property="og:url" content="https://alejandrodevas.github.io/Moon_Insight_153/juego/index.html">
+    <meta property="og:image" content="https://alejandrodevas.github.io/Moon_Insight_153/share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <!-- Local copies, so the game works without internet (see web/scripts/build-game-assets.mjs) -->
     <link rel="stylesheet" href="./fonts.css">
     <link rel="stylesheet" href="./tailwind.css">
@@ -18,11 +32,11 @@
             padding: 0;
             overflow: hidden;
             background-color: #030712;
-            font-family: 'Fredoka', sans-serif;
+            font-family: 'Barlow', sans-serif;
             color: #f8fafc;
         }
         .mono {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'IBM Plex Mono', monospace;
         }
         /* Botones con relieve */
         .game-btn {
@@ -195,7 +209,7 @@
             text-transform: none;
         }
         body.touch #lunarDateLabel {
-            font-family: 'Fredoka', sans-serif;
+            font-family: 'Barlow', sans-serif;
             text-align: right;
         }
         body.touch #timeSlider {
@@ -1267,7 +1281,7 @@
         }
         /** Letra de los rótulos del mundo; en celular nunca queda por debajo de 12 px en pantalla. */
         function labelFont(px) {
-            return `bold ${touchMode ? Math.max(px, 12) / view.zoom : px}px Fredoka`;
+            return `bold ${touchMode ? Math.max(px, 12) / view.zoom : px}px Barlow`;
         }
         /** Punto de la pantalla → punto del mundo que está dibujado ahí. */
         function toWorld(e) {

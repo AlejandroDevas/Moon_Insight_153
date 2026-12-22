@@ -172,8 +172,9 @@ describe('site selector in the top bar', () => {
     const select = q('site-top');
     expect(select.tagName).toBe('SELECT');
     expect([...select.options].map((o) => [o.value, o.textContent])).toEqual([
-      ['tiny-site', 'Tiny'],
-      ['other', 'Other'],
+      // the title of each site's sign, in the active language (both share the sheet of the fixture)
+      ['tiny-site', 'Sitio sintético'],
+      ['other', 'Sitio sintético'],
     ]);
     expect(select.value).toBe('tiny-site');
   });

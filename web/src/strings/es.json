@@ -120,7 +120,7 @@
   "sky.visible": "sobre el horizonte",
   "sky.hidden": "bajo el horizonte",
   "analysis.open": "Análisis",
-  "analysis.title": "Análisis de {site}",
+  "analysis.title": "Análisis: {site}",
   "analysis.close": "Cerrar",
   "analysis.site": "Sitio",
   "analysis.start": "Inicio",

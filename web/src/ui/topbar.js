@@ -1,3 +1,4 @@
+import { siteName } from '../data/siteName.js';
 import { setLocale, t } from '../i18n.js';
 import { icon } from './icons.js';
 import { nextQualityMode } from '../scene/quality.js';
@@ -80,7 +81,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
   // the site shown in the 3D scene (scenario A's); scenario B has its own selector in the planner
   const site = el('select', 'topbar-site');
   site.dataset.testid = 'site-top';
-  for (const entry of siteList) site.add(new Option(entry.name, entry.id, false, entry.id === store.get().scenarios.A.siteId));
+  for (const entry of siteList) site.add(new Option(siteName(entry, sites), entry.id, false, entry.id === store.get().scenarios.A.siteId));
   site.addEventListener('change', () => {
     const { scenarios } = store.get();
     if (site.value !== scenarios.A.siteId) store.set({ scenarios: { ...scenarios, A: { ...scenarios.A, siteId: site.value } } });
@@ -256,6 +257,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     if (locale.value !== state.locale) locale.value = state.locale;
     site.setAttribute('aria-label', t('ctl.site'));
     site.title = t('ctl.site');
+    siteList.forEach((entry, i) => { site.options[i].text = siteName(entry, sites); });
     if (site.value !== state.scenarios.A.siteId) site.value = state.scenarios.A.siteId;
 
     const setToggle = ({ button, label }, text, pressed, ariaLabel = text) => {
