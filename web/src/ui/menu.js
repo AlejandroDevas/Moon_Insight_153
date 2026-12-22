@@ -3,7 +3,7 @@ const ITEM = '[role^="menuitem"]';
 /**
  * Wires a button to a popup menu, the keyboard way: the button opens and closes it, Escape closes it
  * and returns the focus to the button, the arrow keys, Home and End move between the items, Tab or a
- * click outside closes it, and choosing an item closes it. The menu stays in the page (only `hidden`
+ * click outside closes it, and choosing an item closes it (not a link: it leaves the page). The menu stays in the page (only `hidden`
  * changes), so its items can be found and tested while it is closed.
  * @param {{trigger: HTMLElement, menu: HTMLElement, onOpenChange?: (open: boolean) => void}} options
  */
@@ -66,7 +66,8 @@ export function attachMenu({ trigger, menu, onOpenChange }) {
     }
   });
   menu.addEventListener('click', (event) => {
-    if (event.target.closest(ITEM)) {
+    const item = event.target.closest(ITEM);
+    if (item && !item.matches('a[href]')) {
       setOpen(false);
       trigger.focus();
     }
@@ -86,16 +87,19 @@ export function attachMenu({ trigger, menu, onOpenChange }) {
 /**
  * A small panel opened by a button (a group of toggles and sliders). Escape or a click outside closes it;
  * Tab moves through its controls and closes it when the focus leaves. Call it once the button is in its wrapper.
- * @param {{trigger: HTMLElement, panel: HTMLElement}} options
+ * @param {{trigger: HTMLElement, panel: HTMLElement, onOpenChange?: (open: boolean) => void}} options
+ * @returns {{close: () => void}}
  */
-export function attachPopover({ trigger, panel }) {
+export function attachPopover({ trigger, panel, onOpenChange }) {
   const wrap = trigger.parentElement;
   panel.hidden = true;
   trigger.setAttribute('aria-haspopup', 'true');
   trigger.setAttribute('aria-expanded', 'false');
   const set = (open) => {
+    if (open !== panel.hidden) return;
     panel.hidden = !open;
     trigger.setAttribute('aria-expanded', String(open));
+    onOpenChange?.(open);
   };
   trigger.addEventListener('click', () => set(panel.hidden));
   document.addEventListener('pointerdown', (event) => {
@@ -111,4 +115,5 @@ export function attachPopover({ trigger, panel }) {
   wrap.addEventListener('focusout', (event) => {
     if (!panel.hidden && event.relatedTarget && !wrap.contains(event.relatedTarget)) set(false);
   });
+  return { close: () => set(false) };
 }

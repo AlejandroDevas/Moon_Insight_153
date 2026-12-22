@@ -111,6 +111,7 @@ async function main() {
     if (import.meta.env.DEV) window.__navigator = scene.debug;
     const ui = mountInterface(root, store, siteList, sites, { renderTimeline, audioCue });
     ui.tutorial.openIfFirstVisit();
+    ui.analysis.resume();
     startTerrainPreload(sites, first, { phone: isPhone() || isTouchDevice() }); // the other sites, fetched while the browser is idle
   } catch (error) {
     root.textContent = t('app.loadError', { message: error.message });

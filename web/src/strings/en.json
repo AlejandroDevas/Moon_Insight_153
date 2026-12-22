@@ -136,6 +136,8 @@
   "analysis.colEarth": "Earth",
   "analysis.colDark": "Longest night",
   "analysis.colVerdict": "Verdict",
+  "analysis.colReasons": "Reason",
+  "analysis.openFailed": "Could not open the Analysis. Check your connection and try again.",
   "analysis.colSite": "Site",
   "analysis.colLight": "Longest continuous light",
   "analysis.colGap": "Longest gap without Earth",

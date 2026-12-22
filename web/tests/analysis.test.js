@@ -131,6 +131,32 @@ describe('createAnalysis', () => {
   });
 });
 
+describe('why a site or a date is not viable', () => {
+  const column = (id) => {
+    const table = document.querySelector(`[data-testid="${id}"]`);
+    const index = [...table.querySelectorAll('th')].findIndex((th) => th.textContent === 'Motivo');
+    return index === -1 ? null : [...table.querySelectorAll('tbody tr')].map((row) => row.children[index].textContent);
+  };
+
+  test('the comparison gives the reason beside each verdict, with the words of the planner', () => {
+    const { analysis } = setup();
+    analysis.open();
+    const rows = comparisonRows(siteList, sites, T0 + 2 * HOUR, 6.5 * 24 * HOUR, DEFAULT_THRESHOLDS);
+    const reasons = column('compare-table');
+    expect(reasons).toHaveLength(2);
+    expect(reasons[1]).toContain('El Sol queda demasiado bajo');
+    expect(reasons[1].split(' · ')).toHaveLength(rows[1].verdict.failed.length);
+  });
+
+  test('when everything is viable there is no empty column', () => {
+    const { store, analysis } = setup();
+    store.set({ thresholds: { minSunElDeg: -90, maxDarkH: 9999, maxEarthGapH: 9999 } });
+    analysis.open();
+    expect(column('compare-table')).toBeNull();
+    expect(column('best-windows')).toBeNull();
+  });
+});
+
 describe('the Analysis window on a phone', () => {
   const calendar = () => document.querySelector('[data-testid="calendar"]');
   const viewWidth = () => Number(calendar().getAttribute('viewBox').split(' ')[2]);

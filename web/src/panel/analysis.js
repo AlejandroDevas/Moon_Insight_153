@@ -39,6 +39,9 @@ const dateText = (ms) => new Date(ms).toISOString().slice(0, 10);
 const dateTimeText = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const verdictBadge = (level) => el('span', `verdict verdict-${level}`, t(`verdict.${level}`));
 
+const reasonsText = (verdict) => verdict.failed.map((f) => t(`verdict.failed.${f}`)).join(' · ');
+const reasonsCell = (verdict) => el('td', 'reasons', reasonsText(verdict));
+
 function field(labelText, control) {
   const label = el('label', 'field');
   label.append(el('span', '', labelText), control);
@@ -84,7 +87,8 @@ function renderBest(site, state, thresholds, onPick) {
   const table = el('table', 'analysis-table');
   table.dataset.testid = 'best-windows';
   const head = el('tr');
-  for (const key of ['analysis.colStart', 'analysis.colSun', 'analysis.colEarth', 'analysis.colDark', 'analysis.colVerdict', '']) {
+  const withReasons = windows.some((w) => w.verdict.failed.length); // no empty column when all are viable
+  for (const key of ['analysis.colStart', 'analysis.colSun', 'analysis.colEarth', 'analysis.colDark', 'analysis.colVerdict', ...(withReasons ? ['analysis.colReasons'] : []), '']) {
     head.append(el('th', '', key ? t(key) : ''));
   }
   const thead = el('thead');
@@ -106,6 +110,7 @@ function renderBest(site, state, thresholds, onPick) {
       el('td', 'mono', percent(w.earthFraction)),
       el('td', 'mono', formatDuration(w.metrics.longestDarkMs)),
       verdict,
+      ...(withReasons ? [reasonsCell(w.verdict)] : []),
       action,
     );
     body.append(row);
@@ -296,7 +301,8 @@ function renderComparison(siteList, sites, state, thresholds) {
   const table = el('table', 'analysis-table');
   table.dataset.testid = 'compare-table';
   const head = el('tr');
-  for (const key of ['analysis.colSite', 'analysis.colSun', 'analysis.colEarth', 'analysis.colLight', 'analysis.colDark', 'analysis.colGap', 'analysis.colVerdict']) head.append(el('th', '', t(key)));
+  const withReasons = rows.some((r) => r.verdict.failed.length);
+  for (const key of ['analysis.colSite', 'analysis.colSun', 'analysis.colEarth', 'analysis.colLight', 'analysis.colDark', 'analysis.colGap', 'analysis.colVerdict', ...(withReasons ? ['analysis.colReasons'] : [])]) head.append(el('th', '', t(key)));
   const thead = el('thead');
   thead.append(head);
   table.append(thead);
@@ -313,6 +319,7 @@ function renderComparison(siteList, sites, state, thresholds) {
       el('td', 'mono', formatDuration(r.metrics.longestDarkMs)),
       el('td', 'mono', formatDuration(r.metrics.longestEarthGapMs)),
       verdict,
+      ...(withReasons ? [reasonsCell(r.verdict)] : []),
     );
     body.append(tr);
   }

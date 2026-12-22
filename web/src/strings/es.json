@@ -136,6 +136,8 @@
   "analysis.colEarth": "Tierra",
   "analysis.colDark": "Noche más larga",
   "analysis.colVerdict": "Veredicto",
+  "analysis.colReasons": "Motivo",
+  "analysis.openFailed": "No se pudo abrir el Análisis. Comprueba la conexión e inténtalo otra vez.",
   "analysis.colSite": "Sitio",
   "analysis.colLight": "Luz continua más larga",
   "analysis.colGap": "Mayor hueco sin Tierra",

@@ -1,20 +1,42 @@
 /**
- * The list of landing sites at the bottom of the start screen. The rings on the Moon are close together near the pole,
- * so every ring has a number and this list says which site it is; choosing here or on the Moon is the same.
+ * The list of landing sites at the bottom of the start screen. Every site has a number on the Moon, and this list says
+ * which site it is; choosing here or on the Moon is the same. On a narrow screen it is a strip that slides sideways,
+ * and `toggle` opens it into the whole list, one site under another.
  * @param {HTMLElement} root
- * @param {{onSelect: (index: number) => void}} options
+ * @param {{onSelect: (index: number) => void, toggle?: HTMLButtonElement, onToggle?: (open: boolean) => void}} options
  */
-export function createSitePicker(root, { onSelect }) {
+export function createSitePicker(root, { onSelect, toggle = null, onToggle = () => {} }) {
   let buttons = [];
   let selected = -1;
+  let open = false;
+  let labels = { show: '', hide: '' };
 
   function mark() {
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
   }
 
+  function showToggle() {
+    root.classList.toggle('open', open);
+    if (!toggle) return;
+    toggle.textContent = open ? labels.hide : labels.show;
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function setOpen(next) {
+    if (next === open) return;
+    open = next;
+    showToggle();
+    onToggle(open);
+  }
+  toggle?.addEventListener('click', () => setOpen(!open));
+
   return {
-    /** @param {string[]} names in the order of the rings, in the active language */
-    render(names) {
+    /**
+     * @param {string[]} names in the order of the rings, in the active language
+     * @param {{show: string, hide: string}} [toggleLabels] what the button of the whole list says
+     */
+    render(names, toggleLabels = labels) {
+      labels = toggleLabels;
       buttons = names.map((name, i) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -28,12 +50,16 @@ export function createSitePicker(root, { onSelect }) {
       });
       root.replaceChildren(...buttons);
       mark();
+      showToggle();
     },
     /** @param {number} index the chosen site, or -1 for none */
     select(index) {
       selected = index;
+      setOpen(false);
       mark();
       buttons[index]?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     },
+    isOpen: () => open,
+    close: () => setOpen(false),
   };
 }

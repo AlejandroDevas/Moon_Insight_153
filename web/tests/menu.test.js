@@ -115,6 +115,17 @@ describe('attachMenu', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  test('a link leaves the page: the menu does not close under it, which could call the departure off', () => {
+    const { trigger, menu } = build();
+    const link = document.createElement('a');
+    link.href = '#game';
+    link.setAttribute('role', 'menuitem');
+    menu.append(link);
+    trigger.click();
+    link.click();
+    expect(menu.hidden).toBe(false);
+  });
+
   test('Tab closes it', () => {
     const { trigger, menu, items } = build();
     trigger.click();

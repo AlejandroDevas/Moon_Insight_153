@@ -631,6 +631,34 @@ describe('the Back button on a phone', () => {
     ui.dispose();
   });
 
+  test('closes the menu and the settings panel', () => {
+    stub(true);
+    const { ui } = setup();
+    for (const [button, panel] of [['menu-toggle', q('menu')], ['view-menu', q('view-menu').nextElementSibling]]) {
+      q(button).click();
+      expect(panel.hidden).toBe(false);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(panel.hidden).toBe(true);
+      expect(q(button).getAttribute('aria-expanded')).toBe('false');
+    }
+    ui.dispose();
+  });
+
+  test('opening the planner from the menu needs one step back, not two', async () => {
+    stub(true);
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+    const push = vi.spyOn(window.history, 'pushState');
+    const { store, ui } = setup();
+    q('menu-toggle').click();
+    q('panel-toggle').click();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(push.mock.calls.length + go.mock.calls.reduce((sum, [n]) => sum + n, 0)).toBe(1);
+    expect(store.get().panelOpen).toBe(true);
+    ui.dispose();
+    go.mockRestore();
+    push.mockRestore();
+  });
+
   test('on a wide screen the planner leaves the history alone', () => {
     stub(false);
     const push = vi.spyOn(window.history, 'pushState');

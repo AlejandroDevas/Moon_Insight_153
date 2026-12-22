@@ -133,6 +133,7 @@ details > summary { cursor: pointer; color: var(--sun); font-size: 13px; font-we
 .analysis-table td { padding: 8px 8px 8px 0; border-bottom: 1px solid #2a2925; vertical-align: middle; }
 .analysis-table .mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .analysis-table :is(.mono, .verdict) { white-space: nowrap; }
+.analysis-table .reasons { min-width: 150px; color: var(--muted); }
 .analysis-table .best { color: var(--green); font-weight: 500; }
 .analysis-section:has(.analysis-table) { overflow-x: auto; }
 .analysis-svg { display: block; width: 100%; height: auto; }
@@ -207,6 +208,8 @@ body.analysis-open { overflow: hidden; }
   .analysis-table td:has(.verdict) { grid-row: 1; grid-column: 5 / -1; justify-self: end; align-self: center; }
   .analysis-table td:is(:first-child, :has(.verdict), :has(.analysis-link))::before { content: none; }
   .analysis-table[data-testid='best-windows'] td { grid-column: span 2; }
+  .analysis-table td.reasons { grid-row: 2; grid-column: 1 / -1; min-width: 0; font-size: 14px; }
+  .analysis-table td.reasons::before, .analysis-table td.reasons:empty { content: none; display: none; }
   .analysis-table[data-testid='best-windows'] td:first-child { grid-column: 1 / span 4; }
   .analysis-table[data-testid='best-windows'] td:has(.verdict) { grid-column: 5 / -1; }
   .analysis-table[data-testid='best-windows'] td:has(.analysis-link) { grid-column: 1 / -1; }
