@@ -443,6 +443,18 @@
                 </span>
             </div>
 
+            <!-- Partida guardada: ocupa el lugar de la historia hasta que se elige -->
+            <div id="savedGame" class="hidden">
+                <h2 class="text-2xl sm:text-3xl font-bold text-amber-400 mb-2">Tienes una partida guardada</h2>
+                <p id="savedGameSummary" class="mono text-sm font-bold text-amber-300 mb-3"></p>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">Continúas desde la nave, con tus puntos y tus mejoras. Si empiezas de nuevo, esta partida se borra al entrar a la nave.</p>
+                <div class="flex flex-wrap-reverse items-center justify-between gap-3">
+                    <button id="btnNewGame" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm game-btn">Empezar de nuevo</button>
+                    <button id="btnResumeGame" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base game-btn">Continuar partida</button>
+                </div>
+            </div>
+
+            <div id="storyIntro">
             <!-- Ilustración SVG dinámica de la escena -->
             <div id="storyIllustration" class="w-full h-44 sm:h-52 rounded-2xl bg-slate-950 border border-slate-800 mb-5 flex items-center justify-center overflow-hidden relative">
             </div>
@@ -462,6 +474,7 @@
                     <span>Siguiente</span>
                     <span>➔</span>
                 </button>
+            </div>
             </div>
         </div>
     </div>
@@ -835,6 +848,11 @@
             "Saltar Intro": "Skip intro",
             "Siguiente": "Next",
             "Vidas restantes": "Lives left",
+            "Tienes una partida guardada": "You have a saved game",
+            "Continúas desde la nave, con tus puntos y tus mejoras. Si empiezas de nuevo, esta partida se borra al entrar a la nave.": "You go on from the ship, with your points and upgrades. If you start over, this game is erased when you enter the ship.",
+            "Empezar de nuevo": "Start over",
+            "Continuar partida": "Continue game",
+            "{done} / {total} misiones · {points} puntos": "{done} / {total} missions · {points} points",
             "Puntos NASA": "NASA points",
             "Misiones": "Missions",
             "Tienda": "Shop",
@@ -1692,6 +1710,7 @@
             document.getElementById('radarPanel').classList.remove('hidden');
             document.getElementById('mobileControls').classList.remove('hidden');
             game.started = true;
+            document.getElementById('timeSlider').value = game.lunarTime;
             updateOrbitalParameters();
             updateHUD();
 
@@ -1703,6 +1722,84 @@
                 }
             }, 600);
         }
+
+        // =========================================================================
+        // 4b. PARTIDA GUARDADA (solo en este navegador)
+        // =========================================================================
+        const SAVE_KEY = 'inside-moon-153.game';
+        const SAVE_VERSION = 1;
+        let keepSaving = true;
+
+        /** Guarda lo conseguido; el lugar y los monstruos no: siempre se vuelve a empezar dentro de la nave. */
+        function saveGame() {
+            if (!game.started || !keepSaving) return;
+            const site = lunarLandingSites[game.activeSiteKey];
+            const save = {
+                v: SAVE_VERSION,
+                missions: [...game.completedMissions],
+                active: game.activeMissionId,
+                points: game.points,
+                lives: player.lives,
+                items: shopCatalog.filter((item) => item.isOwned()).map((item) => item.id),
+                research: researchNodes.filter((node) => node.claimed).map((node) => node.id),
+                time: game.lunarTime,
+                site: game.activeSiteKey === 'custom' ? { lat: site.lat, lon: site.lon } : game.activeSiteKey
+            };
+            const something = save.missions.length || save.active || save.points || save.items.length || save.research.length;
+            try {
+                if (something) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+                else localStorage.removeItem(SAVE_KEY);
+            } catch (e) { /* el navegador no deja guardar: se juega igual */ }
+        }
+
+        function readSavedGame() {
+            try {
+                const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+                const lists = save && save.v === SAVE_VERSION && [save.missions, save.items, save.research].every(Array.isArray);
+                return lists && Number.isFinite(save.points) ? save : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function resumeGame(save) {
+            const missionIds = npcs.map((n) => n.missionId);
+            save.missions.filter((id) => missionIds.includes(id)).forEach((id) => game.completedMissions.add(id));
+            if (missionIds.includes(save.active) && !game.completedMissions.has(save.active)) game.activeMissionId = save.active;
+            shopCatalog.filter((item) => save.items.includes(item.id)).forEach((item) => item.buy());
+            researchNodes.forEach((node) => { node.claimed = save.research.includes(node.id); });
+            game.points = Math.max(0, save.points);
+            if (save.lives >= 1) player.lives = Math.min(player.maxLives, Math.floor(save.lives));
+            if (save.time >= 0 && save.time <= 100) game.lunarTime = save.time;
+            if (save.site && Number.isFinite(save.site.lat) && Number.isFinite(save.site.lon)) setCustomSite(save.site.lat, save.site.lon);
+            else if (Object.prototype.hasOwnProperty.call(lunarLandingSites, save.site)) game.activeSiteKey = save.site;
+            game.introHelpTriggered = true; // la Comandante ya se presentó y entregó el radio
+            game.hasRadio = true;
+            document.getElementById('btnOpenRadio').classList.remove('hidden');
+            showObjective();
+            startGame();
+        }
+
+        /** La pantalla de entrada: la partida guardada, si la hay, o la historia. */
+        function offerSavedGame() {
+            const save = readSavedGame();
+            const offer = (visible) => {
+                document.getElementById('savedGame').classList.toggle('hidden', !visible);
+                document.getElementById('storyIntro').classList.toggle('hidden', visible);
+                document.getElementById('storyStepBadge').classList.toggle('hidden', visible);
+            };
+            offer(Boolean(save));
+            if (!save) return;
+            document.getElementById('savedGameSummary').textContent = tr('{done} / {total} misiones · {points} puntos', { done: save.missions.length, total: npcs.length, points: save.points });
+            document.getElementById('btnResumeGame').addEventListener('click', () => {
+                sfx.init();
+                resumeGame(save);
+            }, { once: true });
+            document.getElementById('btnNewGame').addEventListener('click', () => offer(false));
+        }
+        // un celular cierra la página sin avisar: se guarda también al dejarla en segundo plano
+        window.addEventListener('pagehide', saveGame);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
         // =========================================================================
         // 5. CONTROLES DE TECLADO, RATÓN, MÓVIL Y CONDUCCIÓN DEL ROVER
@@ -2054,6 +2151,21 @@
             }
         }
 
+        /** Dice en la barra de arriba qué toca hacer: la misión en marcha, con quién hablar después o que ya se ganó. */
+        function showObjective() {
+            const objective = document.getElementById('objectiveText');
+            const active = npcs.find(n => n.missionId === game.activeMissionId);
+            const nextNpc = npcs.find(n => !game.completedMissions.has(n.missionId));
+            if (active) {
+                objective.textContent = tr('Sal de la nave y sigue la luz amarilla hacia: {label}', { label: active.targetLabel });
+            } else if (!nextNpc) {
+                objective.textContent = tr('🏆 ¡5/5 Misiones Completadas! Rescate Lunar Exitoso.');
+            } else if (game.completedMissions.size) {
+                const stepNum = game.completedMissions.size + 1;
+                objective.textContent = tr('Paso {step}/5 hacia el final: Vuelve a la Nave CLPS o usa Radio [C] con {name}', { step: stepNum, name: nextNpc.name });
+            }
+        }
+
         function completeMission(npc) {
             if (game.completedMissions.has(npc.missionId)) return;
 
@@ -2079,13 +2191,8 @@
                 showToast(tr("🎉 ¡Tarea '{label}' completada! +{bonus} Puntos.", { label: npc.targetLabel, bonus }), "#34d399");
             }
 
-            // Asignar automáticamente la siguiente misión disponible
-            const nextNpc = npcs.find(n => !game.completedMissions.has(n.missionId));
-            if (nextNpc) {
-                const stepNum = game.completedMissions.size + 1;
-                document.getElementById('objectiveText').textContent = tr('Paso {step}/5 hacia el final: Vuelve a la Nave CLPS o usa Radio [C] con {name}', { step: stepNum, name: nextNpc.name });
-            } else {
-                document.getElementById('objectiveText').textContent = tr('🏆 ¡5/5 Misiones Completadas! Rescate Lunar Exitoso.');
+            showObjective();
+            if (game.completedMissions.size === npcs.length) {
                 setTimeout(() => {
                     pauseGame();
                     document.getElementById('victoryFinalPoints').textContent = tr('{points} Puntos NASA', { points: game.points });
@@ -2242,7 +2349,8 @@
         document.getElementById('btnAcceptMission').addEventListener('click', () => {
             if (!selectedNpc) return;
             game.activeMissionId = selectedNpc.missionId;
-            document.getElementById('objectiveText').textContent = tr('Sal de la nave y sigue la luz amarilla hacia: {label}', { label: selectedNpc.targetLabel });
+            showObjective();
+            saveGame();
             sfx.playTone(620, 'triangle', 0.2, 0.14);
             closeDialogueModal();
             showToast(tr("🎯 Misión aceptada: {label}. ¡Sal por la escotilla!", { label: selectedNpc.targetLabel }), "#facc15");
@@ -2407,6 +2515,13 @@
         document.getElementById('btnApplyCoords').addEventListener('click', () => {
             const lat = parseFloat(document.getElementById('customLatInput').value) || -89.5;
             const lon = parseFloat(document.getElementById('customLonInput').value) || 0;
+            setCustomSite(lat, lon);
+            updateOrbitalParameters();
+            closeSitePlannerModal();
+            showToast(tr("🧭 Simulando órbita en Lat {lat}°, Lon {lon}°", { lat, lon }), "#38bdf8");
+        });
+
+        function setCustomSite(lat, lon) {
             lunarLandingSites.custom = {
                 name: tr('Coordenadas Personalizadas'),
                 lat: Math.max(-90, Math.min(90, lat)),
@@ -2417,10 +2532,7 @@
                 desc: tr('Ubicación lunar personalizada ingresada desde la consola de misión.')
             };
             game.activeSiteKey = 'custom';
-            updateOrbitalParameters();
-            closeSitePlannerModal();
-            showToast(tr("🧭 Simulando órbita en Lat {lat}°, Lon {lon}°", { lat, lon }), "#38bdf8");
-        });
+        }
 
         function inspectResearchNode(node) {
             selectedResearchNode = node;
@@ -2480,6 +2592,8 @@
         });
 
         document.getElementById('btnRestartFullGame').addEventListener('click', () => {
+            keepSaving = false; // al salir no debe volver a guardarse la partida terminada
+            try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nada */ }
             location.reload();
         });
 
@@ -3218,6 +3332,7 @@
             document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, player.lives)) + '🖤'.repeat(Math.max(0, player.maxLives - player.lives));
             document.getElementById('hudPoints').textContent = game.points;
             document.getElementById('hudMissionsCount').textContent = `${game.completedMissions.size} / ${npcs.length}`;
+            saveGame();
         }
 
         function addFloatingText(x, y, text, color) {
@@ -3236,14 +3351,28 @@
             }, 3400);
         }
 
-        function gameLoop() {
-            update();
-            draw();
+        // El juego avanza a 60 pasos por segundo en cualquier pantalla: sin esto, una de 120 Hz lo movería al doble de velocidad.
+        const STEP_MS = 1000 / 60;
+        const MAX_FRAME_MS = 100; // tras una pausa larga (otra pestaña) no se recupera el tiempo perdido
+        let lastFrameAt = null;
+        let pendingSteps = 0;
+        function gameLoop(now) {
             requestAnimationFrame(gameLoop);
+            let steps = lastFrameAt === null ? 1 : Math.min(Math.max(now - lastFrameAt, 0), MAX_FRAME_MS) / STEP_MS;
+            lastFrameAt = now;
+            // los cuadros nunca duran exactamente lo mismo: a 30, 60 y 120 Hz se redondea para no dar tirones
+            const even = Math.round(steps * 2) / 2;
+            if (even > 0 && Math.abs(steps - even) < 0.08) steps = even;
+            pendingSteps += steps;
+            if (pendingSteps < 1) return; // nada se ha movido: tampoco hace falta dibujar
+            for (; pendingSteps >= 1; pendingSteps--) update();
+            draw();
         }
 
+        offerSavedGame();
+
         window.onload = function () {
-            gameLoop();
+            requestAnimationFrame(gameLoop);
         };
     </script>
 </body>

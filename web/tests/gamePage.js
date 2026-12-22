@@ -11,8 +11,8 @@ export const HTML = readFileSync(join(GAME_DIR, 'index.html'), 'utf8');
 const anyCall = () => new Proxy(function () {}, { get: (t, key) => (key === Symbol.toPrimitive ? () => 0 : anyCall()), apply: () => anyCall(), set: () => true });
 
 const open = [];
-/** Opens the game page; `touch` makes it believe the main pointer is a finger. */
-export function loadGame(query = '', { touch = false } = {}) {
+/** Opens the game page; `touch` makes it believe the main pointer is a finger, and `saved` is what this browser kept from a game before. */
+export function loadGame(query = '', { touch = false, saved = null } = {}) {
   const dom = new JSDOM(HTML, {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
@@ -20,6 +20,7 @@ export function loadGame(query = '', { touch = false } = {}) {
     beforeParse(window) {
       window.HTMLCanvasElement.prototype.getContext = () => anyCall();
       window.AudioContext = function () { return anyCall(); }; // jsdom has no sound either
+      if (saved !== null) window.localStorage.setItem('inside-moon-153.game', saved);
       window.matchMedia = (media) => ({ media, matches: touch, addEventListener() {}, removeEventListener() {} });
     },
   });
