@@ -1,44 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { JSDOM } from 'jsdom';
-import { afterEach, describe, expect, test } from 'vitest';
+import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { GAME_DIR, HTML, loadGame as load, pageTexts as visibleText, read } from './gamePage.js';
 
-const GAME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'juego');
-const HTML = readFileSync(join(GAME_DIR, 'index.html'), 'utf8');
-
-// a canvas context that accepts any call: the game draws every frame, jsdom has no canvas
-const anyCall = () => new Proxy(function () {}, { get: (t, key) => (key === Symbol.toPrimitive ? () => 0 : anyCall()), apply: () => anyCall(), set: () => true });
-
-const open = [];
-function load(query = '') {
-  const dom = new JSDOM(HTML, {
-    runScripts: 'dangerously',
-    pretendToBeVisual: true,
-    url: `http://localhost/juego/index.html${query}`,
-    beforeParse(window) {
-      window.HTMLCanvasElement.prototype.getContext = () => anyCall();
-    },
-  });
-  open.push(dom);
-  return dom.window;
-}
-afterEach(() => {
-  while (open.length) open.pop().window.close();
-});
-
-const read = (window, expression) => window.eval(expression);
-const visibleText = (window) => {
-  const out = [];
-  const walker = window.document.createTreeWalker(window.document.body, window.NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (['SCRIPT', 'STYLE', 'OPTION'].includes(node.parentElement?.tagName)) continue;
-    const text = node.nodeValue.trim().replace(/\s+/g, ' ');
-    if (/\p{L}/u.test(text)) out.push(text);
-  }
-  return out;
-};
 const DATA = `({
   npcs: npcs.map((n) => [n.name, n.role, n.targetLabel, n.introDialogue, n.activeDialogue, n.doneDialogue]),
   sites: Object.values(lunarLandingSites).map((s) => [s.name, s.sunHours, s.earthComm, s.iceProximity, s.desc]),
@@ -78,7 +42,7 @@ describe('the game in English', () => {
     const en = load('?lang=en');
     expect(read(en, 'GAME_LANG')).toBe('en');
     expect(en.document.documentElement.lang).toBe('en');
-    expect(en.document.title).toBe('Lunar Rescue Mission: South Pole (Roblox NASA Edition)');
+    expect(en.document.title).toBe('Lunar Rescue Mission: South Pole');
     expect(en.localStorage.getItem('inside-moon-153.lang')).toBe('en');
     // without the parameter, the saved language is used
     expect(read(en, "new URLSearchParams(location.search).get('lang')")).toBe('en');
@@ -119,7 +83,7 @@ describe('the game in English', () => {
     const en = new Set(visibleText(load('?lang=en')));
     const same = es.filter((text) => en.has(text));
     // proper names and key hints written the same in both languages
-    const allowed = new Set(['Moon Insight 153', 'Radio [C]', 'Rover [R]', 'Visible', 'Lat', 'Lon', 'NASA', 'CLPS', 'Artemis', 'CLPS (Commercial Lunar Payload Services)', '15 Oct 2026']);
+    const allowed = new Set(['Moon Insight 153', 'Radio [C]', 'Rover', 'Visible', 'Lat', 'Lon', 'NASA', 'CLPS', 'Artemis', 'CLPS (Commercial Lunar Payload Services)', '15 Oct 2026']);
     const missing = same.filter((text) => !allowed.has(text) && !/^[\d\W]+$/u.test(text) && !/^\[[A-Z]\]$/.test(text));
     expect(missing).toEqual([]);
   });

@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Misión Rescate Lunar: Polo Sur (Roblox NASA Edition)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Rescate Lunar: Polo Sur</title>
     <!-- Local copies, so the game works without internet (see web/scripts/build-game-assets.mjs) -->
     <link rel="stylesheet" href="./fonts.css">
     <link rel="stylesheet" href="./tailwind.css">
@@ -24,12 +24,12 @@
         .mono {
             font-family: 'JetBrains Mono', monospace;
         }
-        /* Estilo de botones Roblox */
-        .roblox-btn {
+        /* Botones con relieve */
+        .game-btn {
             transition: transform 0.1s ease, box-shadow 0.1s ease;
             box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
         }
-        .roblox-btn:active {
+        .game-btn:active {
             transform: translateY(3px);
             box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
         }
@@ -63,9 +63,347 @@
         .pulse-glow {
             animation: pulseGlow 2s infinite ease-in-out;
         }
+        /* La altura real de la pantalla, sin contar la barra del navegador del celular */
+        body.h-screen {
+            height: 100vh;
+            height: 100dvh;
+        }
+        /* Se puede ampliar con dos dedos; el doble toque no amplía, para poder tocar rápido los botones */
+        html, body {
+            touch-action: manipulation;
+            overscroll-behavior: none;
+        }
+        #toastBanner {
+            width: max-content;
+            max-width: calc(100vw - 24px);
+        }
+        #hudButtons {
+            display: contents;
+        }
+        .touch-label, #mobileControls {
+            display: none;
+        }
+
+        /* ===== Pantallas táctiles (body.touch) ===== */
+        body.touch button, body.touch a, body.touch select, body.touch input {
+            min-height: 44px;
+            min-width: 44px;
+        }
+        body.touch a.game-btn {
+            display: inline-flex;
+            align-items: center;
+        }
+        /* con menos de 16 px el iPhone amplía la página al escribir */
+        body.touch select, body.touch input[type=number] {
+            font-size: 16px;
+        }
+        body.touch .text-\[9px\], body.touch .text-\[10px\], body.touch .text-\[11px\] {
+            font-size: 12px;
+        }
+        body.touch .text-xs {
+            font-size: 13px;
+        }
+        body.touch .fixed.inset-0 p, body.touch .fixed.inset-0 li {
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        body.touch .touch-label {
+            display: inline;
+        }
+        body.touch .key-label, body.touch #hudSunCountdown, body.touch #hudEarthCountdown,
+        body.touch #orbitalStatus, body.touch #radarTitle, body.touch #btnCloseDialogueTop {
+            display: none;
+        }
+
+        /* panel de arriba */
+        body.touch #hudTop {
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            gap: 6px;
+        }
+        body.touch #hudLeft {
+            width: 100%;
+            gap: 6px;
+        }
+        body.touch #hudStats, body.touch #hudTelemetry {
+            flex: 1 1 auto;
+            justify-content: space-around;
+            padding: 6px 10px;
+        }
+        body.touch #hudButtons {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 6px;
+            width: 100%;
+        }
+        body.touch #hudButtons > .game-btn:not(.hidden) {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1px;
+            min-width: 0;
+            height: 48px;
+            padding: 2px;
+            font-size: 12px;
+            line-height: 1.2;
+            text-align: center;
+        }
+        body.touch #hudButtons > #btnToggleAudio {
+            font-size: 20px;
+        }
+        body.touch #objectiveBanner > div {
+            max-width: none;
+            padding: 5px 12px;
+        }
+        body.touch #objectiveText {
+            font-size: 14px;
+            line-height: 1.25;
+        }
+        body.touch #radarPanel {
+            top: calc(var(--hud-bottom, 200px) + 6px);
+            right: 8px;
+            bottom: auto;
+            padding: 4px;
+            pointer-events: none;
+        }
+        body.touch #radarCanvas {
+            width: 84px;
+            height: 84px;
+        }
+        body.touch #toastBanner {
+            top: calc(var(--hud-bottom, 200px) + 6px);
+            bottom: auto;
+            left: 8px;
+            right: 112px;
+            width: auto;
+            transform: none;
+            padding: 8px 12px;
+        }
+
+        /* controles de abajo */
+        body.touch #orbitalConsole {
+            left: 8px;
+            right: 8px;
+            bottom: 8px;
+            width: auto;
+            padding: 6px 12px 0;
+        }
+        body.touch #orbitalConsole .uppercase {
+            letter-spacing: 0;
+            text-transform: none;
+        }
+        body.touch #lunarDateLabel {
+            font-family: 'Fredoka', sans-serif;
+            text-align: right;
+        }
+        body.touch #timeSlider {
+            display: block;
+            height: 44px;
+            margin: 0;
+        }
+        body.touch input[type=range].orbital-slider::-webkit-slider-thumb {
+            height: 30px;
+            width: 30px;
+            margin-top: -12px;
+        }
+        body.touch #mobileControls:not(.hidden) {
+            display: flex;
+            left: 8px;
+            right: 8px;
+            bottom: calc(var(--console-height, 78px) + 18px);
+        }
+        #dpad {
+            width: 144px;
+            height: 144px;
+            gap: 4px;
+            touch-action: none;
+        }
+        #dpad button {
+            pointer-events: none;
+        }
+        #dpad button.pressed {
+            background: #0ea5e9;
+        }
+        #mobileActions {
+            display: grid;
+            grid-template-columns: 88px 88px;
+            gap: 8px;
+        }
+        #mobileActions button {
+            height: 56px;
+            padding: 4px;
+            font-size: 14px;
+            line-height: 1.15;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+        }
+        #mobileActions button:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+        }
+        .in-ship #btnMobileRover, .in-ship #btnMobilePulse, body.touch.in-ship #radarPanel {
+            display: none;
+        }
+
+        /* ventanas: si no caben, se desplazan enteras */
+        body.touch .fixed.inset-0 {
+            overflow-y: auto;
+            padding: 12px;
+        }
+        body.touch .fixed.inset-0.items-center {
+            align-items: flex-start;
+        }
+        body.touch .fixed.inset-0.items-center > div {
+            margin: auto;
+            padding: 16px;
+        }
+        body.touch #radioChannelsBar:not(.hidden) {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+        body.touch #radioChannelsBar button {
+            padding: 2px;
+            line-height: 1.25;
+        }
+        body.touch #portraitCanvas {
+            width: min(250px, 26vh);
+            height: auto;
+        }
+        body.touch #dialogueModal > div:last-child {
+            padding: 14px 14px 0;
+        }
+        body.touch #dialogueName {
+            font-size: 18px;
+        }
+        /* aceptar y cerrar quedan siempre a la vista, aunque el mensaje sea largo */
+        body.touch #dialogueActions {
+            position: sticky;
+            bottom: -12px;
+            flex-wrap: nowrap;
+            gap: 8px;
+            padding: 8px 0 14px;
+            background: #020617;
+        }
+        body.touch #dialogueActions > div {
+            flex-wrap: nowrap;
+            gap: 8px;
+        }
+        body.touch #dialogueActions button {
+            white-space: nowrap;
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+        body.touch #voiceWaveBars {
+            display: none;
+        }
+        body.touch .fixed.inset-0 .justify-between > button, body.touch .fixed.inset-0 .mono {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        body.touch #researchStats.mono {
+            white-space: normal;
+        }
+        body.touch #sitePlannerModal > div > div:first-child {
+            position: sticky;
+            top: -16px;
+            z-index: 1;
+            padding: 8px 0;
+            gap: 8px;
+            background: #0f172a;
+        }
+        @media (max-height: 700px) {
+            body.touch #objectiveTitle {
+                display: none;
+            }
+        }
+
+        body.touch #hudHearts {
+            white-space: nowrap;
+            font-size: 16px;
+            letter-spacing: 0;
+        }
+        @media (max-width: 359px) {
+            #dpad {
+                width: 140px;
+            }
+            #mobileActions {
+                grid-template-columns: 72px 72px;
+                gap: 6px;
+            }
+            #mobileActions button {
+                font-size: 13px;
+            }
+            body.touch #hudStats {
+                gap: 6px;
+                padding: 6px;
+            }
+        }
+
+        /* celular acostado: todo en dos filas y el tiempo entre los controles */
+        @media (max-height: 520px) {
+            body.touch #hudLeft {
+                flex-wrap: nowrap;
+            }
+            body.touch #hudStats {
+                flex: 0 0 auto;
+            }
+            body.touch #hudTop {
+                flex-wrap: nowrap;
+                flex-direction: row;
+                display: grid;
+                grid-template-columns: auto 1fr;
+            }
+            body.touch #hudTop.hidden {
+                display: none;
+            }
+            body.touch #hudLeft {
+                grid-column: 1 / -1;
+            }
+            body.touch #mobileControls:not(.hidden) {
+                bottom: 8px;
+            }
+            body.touch #orbitalConsole {
+                left: 160px;
+                right: 200px;
+            }
+            body.touch #storyScreen .uppercase, body.touch #dialogueModal > div:first-child {
+                display: none;
+            }
+            body.touch #storyIllustration {
+                height: 84px;
+                margin-bottom: 8px;
+            }
+            body.touch #storyText {
+                margin-bottom: 10px;
+            }
+            body.touch #dialogueModal {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                grid-template-rows: auto 1fr;
+                gap: 8px 14px;
+                align-items: center;
+            }
+            body.touch #dialogueModal.hidden {
+                display: none;
+            }
+            body.touch #radioChannelsBar {
+                grid-column: 1 / -1;
+                margin-top: 0;
+            }
+            body.touch #dialogueModal {
+                align-items: start;
+            }
+            body.touch #portraitCanvas {
+                width: min(160px, 40vh);
+            }
+            body.touch #portraitCanvas + div {
+                display: none;
+            }
+        }
     </style>
 </head>
-<body class="w-screen h-screen relative">
+<body class="w-screen h-screen relative in-ship">
 
     <!-- CANVAS PRINCIPAL DEL JUEGO -->
     <canvas id="gameCanvas" class="block w-full h-full"></canvas>
@@ -74,7 +412,7 @@
     <div id="storyScreen" class="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-4">
         <div class="max-w-2xl w-full bg-slate-900 border-2 border-sky-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
             <div class="flex items-center justify-between gap-2 mb-4">
-                <a id="btnBackHomeStory" href="../index.html" class="roblox-btn px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 whitespace-nowrap" title="Volver a la página principal de Moon Insight 153">
+                <a id="btnBackHomeStory" href="../index.html" class="game-btn px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 whitespace-nowrap" title="Volver a la página principal de Moon Insight 153">
                     ← Volver a Moon Insight 153
                 </a>
                 <div class="flex items-center gap-2">
@@ -103,10 +441,10 @@
             </p>
 
             <div class="flex items-center justify-between gap-3">
-                <button id="btnSkipStory" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm roblox-btn">
+                <button id="btnSkipStory" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm game-btn">
                     Saltar Intro
                 </button>
-                <button id="btnNextStory" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base roblox-btn flex items-center gap-2">
+                <button id="btnNextStory" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-base game-btn flex items-center gap-2">
                     <span>Siguiente</span>
                     <span>➔</span>
                 </button>
@@ -117,9 +455,9 @@
     <!-- HUD SUPERIOR (VIDAS, PUNTOS, TELEMETRÍA SOLAR/TIERRA Y BOTONES) -->
     <div id="hudTop" class="hidden fixed top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
         <!-- Izquierda: Vidas, Puntos y Botones -->
-        <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <div id="hudLeft" class="flex flex-wrap items-center gap-2 pointer-events-auto">
             <!-- Vidas y Puntos -->
-            <div class="bg-slate-900/90 border border-slate-700/80 backdrop-blur-md px-3.5 py-2 rounded-2xl flex items-center gap-3 shadow-lg">
+            <div id="hudStats" class="bg-slate-900/90 border border-slate-700/80 backdrop-blur-md px-3.5 py-2 rounded-2xl flex items-center gap-3 shadow-lg">
                 <div id="hudHearts" class="text-lg tracking-wider" title="Vidas restantes">❤️❤️❤️</div>
                 <div class="h-5 w-px bg-slate-700"></div>
                 <div class="flex items-center gap-1.5">
@@ -136,38 +474,42 @@
                 </div>
             </div>
 
+            <!-- Fila de botones: en pantallas táctiles, cinco iguales con el nombre debajo del icono -->
+            <div id="hudButtons">
             <!-- Botón para volver a la página principal (Moon Insight 153) -->
-            <a id="btnBackHome" href="../index.html" class="roblox-btn bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5 border border-slate-600" title="Volver a la página principal de Moon Insight 153">
+            <a id="btnBackHome" href="../index.html" class="game-btn bg-slate-800 hover:bg-slate-700 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5 border border-slate-600" title="Volver a la página principal de Moon Insight 153">
                 <span>←</span>
-                <span>Moon Insight 153</span>
+                <span class="key-label">Moon Insight 153</span>
+                <span class="touch-label">Volver</span>
             </a>
 
-            <!-- Botón Tienda Roblox -->
-            <button id="btnOpenShop" class="roblox-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5">
+            <!-- Botón Tienda -->
+            <button id="btnOpenShop" class="game-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5">
                 <span>🛒</span>
                 <span>Tienda</span>
             </button>
 
             <!-- Botón Comparador Sitios NASA -->
-            <button id="btnOpenPlanner" class="roblox-btn bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5">
+            <button id="btnOpenPlanner" class="game-btn bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5">
                 <span>🛰️</span>
                 <span>Sitios NASA</span>
             </button>
 
             <!-- Botón Radio Comunicador NASA (Se desbloquea tras recibir el radio) -->
-            <button id="btnOpenRadio" class="hidden roblox-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5 pulse-glow" title="Contactar tripulación por Radio NASA [C]">
+            <button id="btnOpenRadio" class="hidden game-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm flex items-center gap-1.5 pulse-glow" title="Contactar tripulación por Radio NASA [C]">
                 <span>📻</span>
                 <span>Radio [C]</span>
             </button>
 
             <!-- Botón Audio -->
-            <button id="btnToggleAudio" class="roblox-btn bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-2xl text-sm border border-slate-700" title="Activar/Silenciar Música y Sonidos">
+            <button id="btnToggleAudio" class="game-btn bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2.5 rounded-2xl text-sm border border-slate-700" title="Activar/Silenciar Música y Sonidos">
                 🔊
             </button>
+            </div>
         </div>
 
         <!-- Derecha: Telemetría en Tiempo Real (Sol y Tierra) -->
-        <div class="bg-slate-900/90 border border-slate-700/80 backdrop-blur-md px-3.5 py-2 rounded-2xl flex items-center gap-3 shadow-lg pointer-events-auto">
+        <div id="hudTelemetry" class="bg-slate-900/90 border border-slate-700/80 backdrop-blur-md px-3.5 py-2 rounded-2xl flex items-center gap-3 shadow-lg pointer-events-auto">
             <div>
                 <div class="text-[10px] uppercase text-slate-400 leading-none">☀️ Elevación Solar</div>
                 <div id="hudSunAngle" class="mono font-bold text-amber-300 text-xs sm:text-sm">+10.5° (62%)</div>
@@ -180,14 +522,14 @@
                 <div id="hudEarthCountdown" class="text-[10px] text-slate-400">Ventana DSN: Activa</div>
             </div>
         </div>
-    </div>
 
-    <!-- BANNER DE OBJETIVO ACTIVO -->
-    <div id="objectiveBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-md w-[92%]">
-        <div class="bg-slate-900/90 border border-amber-400/50 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl text-center">
-            <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">🎯 Objetivo Actual</div>
-            <div id="objectiveText" class="text-xs sm:text-sm text-white font-medium">
-                Habla con la Comandante Sara dentro de la Nave CLPS
+        <!-- Objetivo activo: va dentro del panel de arriba para que nunca tape sus botones -->
+        <div id="objectiveBanner" class="hidden w-full pointer-events-none">
+            <div class="max-w-md mx-auto bg-slate-900/90 border border-amber-400/50 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl text-center">
+                <div id="objectiveTitle" class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">🎯 Objetivo Actual</div>
+                <div id="objectiveText" class="text-xs sm:text-sm text-white font-medium">
+                    Habla con la Comandante Sara dentro de la Nave CLPS
+                </div>
             </div>
         </div>
     </div>
@@ -198,8 +540,8 @@
             <span class="text-[11px] font-bold text-sky-300 uppercase tracking-wider">⏱️ Línea de Tiempo Orbital</span>
             <span id="lunarDateLabel" class="mono text-[10px] text-amber-300">15 Oct 2026</span>
         </div>
-        <input id="timeSlider" type="range" min="0" max="100" value="25" class="w-full orbital-slider my-1.5">
-        <div class="flex items-center justify-between gap-2 mt-1">
+        <input id="timeSlider" type="range" aria-label="Línea de Tiempo Orbital" min="0" max="100" value="25" class="w-full orbital-slider my-1.5">
+        <div id="orbitalStatus" class="flex items-center justify-between gap-2 mt-1">
             <canvas id="horizonMiniCanvas" width="140" height="44" class="rounded-lg border border-slate-800 bg-slate-950"></canvas>
             <div class="text-[10px] text-slate-300 leading-tight flex-1">
                 <div>☀️ Sol: <span id="miniSunStatus" class="font-bold text-amber-300">Visible</span></div>
@@ -211,27 +553,30 @@
 
     <!-- MINIMAPA / RADAR TOPOGRÁFICO INFERIOR DERECHO -->
     <div id="radarPanel" class="hidden fixed bottom-3 right-3 z-20 bg-slate-900/90 border border-slate-700/80 backdrop-blur-md p-2 rounded-2xl shadow-xl">
-        <div class="text-[9px] uppercase text-center text-slate-400 font-bold mb-1">Radar Polo Sur</div>
+        <div id="radarTitle" class="text-[9px] uppercase text-center text-slate-400 font-bold mb-1">Radar Polo Sur</div>
         <canvas id="radarCanvas" width="120" height="120" class="rounded-xl bg-slate-950 border border-slate-800"></canvas>
     </div>
 
     <!-- CONTROLES TÁCTILES PARA MÓVIL / TABLET -->
-    <div id="mobileControls" class="hidden fixed bottom-36 left-3 right-3 z-20 flex justify-between items-end pointer-events-none md:hidden">
-        <!-- Cruceta de movimiento -->
-        <div class="grid grid-cols-3 gap-1.5 w-32 h-32 pointer-events-auto">
+    <div id="mobileControls" class="hidden fixed z-20 justify-between items-end pointer-events-none">
+        <!-- Cruceta: toda la zona responde y el dedo puede deslizarse; las esquinas son diagonales -->
+        <div id="dpad" class="grid grid-cols-3 pointer-events-auto">
             <div></div>
-            <button data-key="ArrowUp" class="mobile-btn bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg active:bg-sky-500">▲</button>
+            <button data-key="ArrowUp" aria-label="Arriba" class="bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg">▲</button>
             <div></div>
-            <button data-key="ArrowLeft" class="mobile-btn bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg active:bg-sky-500">◀</button>
-            <button data-key="ArrowDown" class="mobile-btn bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg active:bg-sky-500">▼</button>
-            <button data-key="ArrowRight" class="mobile-btn bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg active:bg-sky-500">▶</button>
+            <button data-key="ArrowLeft" aria-label="Izquierda" class="bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg">◀</button>
+            <div></div>
+            <button data-key="ArrowRight" aria-label="Derecha" class="bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg">▶</button>
+            <div></div>
+            <button data-key="ArrowDown" aria-label="Abajo" class="bg-slate-800/85 border border-slate-600 rounded-xl flex items-center justify-center text-lg">▼</button>
+            <div></div>
         </div>
         <!-- Botones de Acción -->
-        <div id="mobileActions" class="flex flex-col gap-2 pointer-events-auto">
-            <button id="btnMobileInteract" class="bg-amber-500 text-slate-950 font-bold px-3.5 py-2.5 rounded-xl text-xs shadow-lg">Hablar / Usar [E]</button>
-            <button id="btnMobileJump" class="bg-sky-500 text-slate-950 font-bold px-3.5 py-2.5 rounded-xl text-xs shadow-lg">Saltar [Shift]</button>
-            <button id="btnMobileRover" class="bg-indigo-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs shadow-lg">Rover [R]</button>
-            <button id="btnMobilePulse" class="bg-rose-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs shadow-lg">Disparar [Espacio]</button>
+        <div id="mobileActions" class="pointer-events-auto">
+            <button id="btnMobileRover" class="bg-indigo-500 text-white font-bold rounded-xl shadow-lg">Rover</button>
+            <button id="btnMobileJump" class="bg-sky-500 text-slate-950 font-bold rounded-xl shadow-lg">Saltar</button>
+            <button id="btnMobilePulse" class="bg-rose-500 text-slate-950 font-bold rounded-xl shadow-lg">Disparar</button>
+            <button id="btnMobileInteract" class="bg-amber-500 text-slate-950 font-bold rounded-xl shadow-lg">Hablar / Usar</button>
         </div>
     </div>
 
@@ -244,7 +589,7 @@
                     <span>📻 Canal Radio NASA • 2287.5 MHz</span>
                 </span>
             </div>
-            <button id="btnCloseDialogueTop" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold roblox-btn">
+            <button id="btnCloseDialogueTop" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold game-btn">
                 Cortar Transmisión [ESC]
             </button>
         </div>
@@ -296,16 +641,16 @@
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <button id="btnReplayVoice" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-sky-300 font-semibold text-xs sm:text-sm roblox-btn flex items-center gap-1.5">
+            <div id="dialogueActions" class="flex flex-wrap items-center justify-between gap-3">
+                <button id="btnReplayVoice" aria-label="Repetir Mensaje" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-sky-300 font-semibold text-xs sm:text-sm game-btn flex items-center gap-1.5">
                     <span>🔊</span>
-                    <span>Repetir Mensaje</span>
+                    <span class="key-label">Repetir Mensaje</span>
                 </button>
                 <div class="flex flex-wrap justify-end gap-3">
-                    <button id="btnCancelDialogue" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm roblox-btn">
+                    <button id="btnCancelDialogue" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm game-btn">
                         Cerrar
                     </button>
-                    <button id="btnAcceptMission" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base roblox-btn">
+                    <button id="btnAcceptMission" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base game-btn">
                         ¡Aceptar Misión!
                     </button>
                 </div>
@@ -323,7 +668,7 @@
             <h3 id="researchTitle" class="text-xl font-bold text-amber-400 mb-2">Cráter Shackleton</h3>
             <p id="researchBody" class="text-sm text-slate-300 leading-relaxed mb-4"></p>
             <div id="researchStats" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs mono text-sky-300 mb-4"></div>
-            <button id="btnClaimResearch" class="w-full roblox-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">
+            <button id="btnClaimResearch" class="w-full game-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">
                 Registrar Datos (+75 Puntos)
             </button>
         </div>
@@ -344,7 +689,7 @@
                     <strong class="text-slate-200">CLPS (Commercial Lunar Payload Services)</strong> es la iniciativa oficial de la NASA mediante la cual contrata a empresas estadounidenses para enviar módulos de aterrizaje robóticos e instrumentos científicos a la Luna, preparando el terreno y los recursos para los astronautas de las misiones <strong class="text-amber-300">Artemis</strong>. Gracias a la carga útil del módulo CLPS, una unidad de recuperación automática rescató tu traje.
                 </p>
             </div>
-            <button id="btnRespawn" class="w-full roblox-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-2xl text-sm sm:text-base">
+            <button id="btnRespawn" class="w-full game-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-2xl text-sm sm:text-base">
                 🔄 Reactivar Misión en el Módulo CLPS (3 Vidas)
             </button>
         </div>
@@ -391,17 +736,17 @@
             </div>
 
             <div class="flex flex-wrap gap-3">
-                <button id="btnContinueExplore" class="flex-1 roblox-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-2xl text-sm">
+                <button id="btnContinueExplore" class="flex-1 game-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-2xl text-sm">
                     🌕 Seguir Explorando la Luna
                 </button>
-                <button id="btnRestartFullGame" class="px-5 roblox-btn bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-2xl text-sm border border-slate-700">
+                <button id="btnRestartFullGame" class="px-5 game-btn bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-2xl text-sm border border-slate-700">
                     🔄 Jugar de Nuevo
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE TIENDA ROBLOX Y CONSTRUCCIÓN DE BASE -->
+    <!-- MODAL DE TIENDA Y CONSTRUCCIÓN DE BASE -->
     <div id="shopModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="max-w-3xl w-full bg-slate-900 border-2 border-emerald-400/50 rounded-3xl p-6 shadow-2xl max-h-[88vh] flex flex-col">
             <div class="flex items-center justify-between mb-4">
@@ -409,7 +754,7 @@
                     <h3 class="text-xl sm:text-2xl font-bold text-emerald-400">🛒 Tienda de Equipo NASA & Base CLPS</h3>
                     <p class="text-xs text-slate-400">Invierte tus Puntos NASA para mejorar tu traje, armas y base lunar</p>
                 </div>
-                <button id="btnCloseShop" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold roblox-btn">
+                <button id="btnCloseShop" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold game-btn">
                     Cerrar [ESC]
                 </button>
             </div>
@@ -425,7 +770,7 @@
                     <h3 class="text-xl sm:text-2xl font-bold text-sky-400">🛰️ Comparador de Sitios del Polo Sur Lunar</h3>
                     <p class="text-xs text-slate-400">Selecciona un sitio candidato Artemis/CLPS o simula coordenadas personalizadas</p>
                 </div>
-                <button id="btnClosePlanner" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold roblox-btn">
+                <button id="btnClosePlanner" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold game-btn">
                     Cerrar [ESC]
                 </button>
             </div>
@@ -441,7 +786,7 @@
                         <label class="block text-[10px] text-slate-400 mb-1">Longitud (-180° a +180°)</label>
                         <input id="customLonInput" type="number" step="0.1" value="0.0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm mono text-white">
                     </div>
-                    <button id="btnApplyCoords" class="roblox-btn bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm mt-4 sm:mt-4">
+                    <button id="btnApplyCoords" class="game-btn bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm mt-4 sm:mt-4">
                         Simular Órbita
                     </button>
                 </div>
@@ -450,7 +795,7 @@
     </div>
 
     <!-- NOTIFICACIÓN TOAST FLOTANTE -->
-    <div id="toastBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-sm font-bold shadow-2xl pointer-events-none transition-opacity duration-300">
+    <div id="toastBanner" role="status" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-sm font-bold shadow-2xl pointer-events-none transition-opacity duration-300">
     </div>
 
     <script>
@@ -493,9 +838,15 @@
             "Radar Polo Sur": "South Pole radar",
             "Luz activa • 14h": "Light active • 14h",
             "0 Pts NASA": "0 NASA points",
-            "Hablar / Usar [E]": "Talk / Use [E]",
-            "Saltar [Shift]": "Jump [Shift]",
-            "Disparar [Espacio]": "Fire [Space]",
+            "Hablar / Usar": "Talk / Use",
+            "Saltar": "Jump",
+            "Disparar": "Fire",
+            "Volver": "Back",
+            "Arriba": "Up",
+            "Abajo": "Down",
+            "Izquierda": "Left",
+            "Derecha": "Right",
+            "Línea de Tiempo Orbital": "Orbital timeline",
             "📻 Canal Radio NASA • 2287.5 MHz": "📻 NASA radio channel • 2287.5 MHz",
             "Cortar Transmisión [ESC]": "End transmission [ESC]",
             "SEÑAL ESTABLE • CLPS-DSN": "STABLE SIGNAL • CLPS-DSN",
@@ -602,7 +953,7 @@
             "En las zonas donde nunca llega la luz solar emergen los Acechadores de la Penumbra. Deberás usar tu Consola Orbital para cambiar la fecha lunar, iluminar el terreno y usar el Carrito Rover Lunar.": "In the areas the sunlight never reaches, the Penumbra Stalkers emerge. You will need to use your Orbital Console to change the lunar date, light up the terrain and use the Lunar Rover Cart.",
             "☀️ LA LUZ SOLAR DEBILITA A LOS MONSTRUOS": "☀️ SUNLIGHT WEAKENS THE MONSTERS",
             "3. Tu Misión de Rescate NASA": "3. Your NASA Rescue Mission",
-            "Entra en la Nave CLPS, habla con los astronautas para aceptar sus tareas, sigue la luz amarilla guía en la Luna, gana puntos y mejora tu equipo en la Tienda Roblox.": "Enter the CLPS lander, talk to the astronauts to accept their tasks, follow the yellow guide light on the Moon, earn points and upgrade your gear in the Roblox Shop.",
+            "Entra en la Nave CLPS, habla con los astronautas para aceptar sus tareas, sigue la luz amarilla guía en la Luna, gana puntos y mejora tu equipo en la Tienda.": "Enter the CLPS lander, talk to the astronauts to accept their tasks, follow the yellow guide light on the Moon, earn points and upgrade your gear in the Shop.",
             "🎯 SIGUE LA LUZ AMARILLA GUÍA EN CADA MISIÓN": "🎯 FOLLOW THE YELLOW GUIDE LIGHT ON EVERY MISSION",
             "¡Entrar a la Nave!": "Enter the lander!",
             "🔫 Pistola Fotónica NASA": "🔫 NASA Photonic Pistol",
@@ -690,7 +1041,44 @@
         function tr(text, params) {
             let out = GAME_LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, text) ? EN[text] : text;
             if (params) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
-            return out;
+            return forFingers(out);
+        }
+        // Con los dedos no hay teclas: las frases nombran el botón que se toca y las marcas [E], [R]... se quitan.
+        const FINGER_WORDS = [
+            ['y presiona [E]', 'y toca «Hablar / Usar»'],
+            ['para subirte con [R]', 'y toca «Rover» para subirte'],
+            ['Presiona [C] cuando quieras', 'Toca «Radio» cuando quieras'],
+            ['Usa WASD / Flechas.', 'Usa la cruceta.'],
+            ['and press [E]', 'and tap “Talk / Use”'],
+            ['and press [R] to board', 'and tap “Rover” to board'],
+            ['Press [C] whenever you like', 'Tap “Radio” whenever you like'],
+            ['Use WASD / Arrow keys.', 'Use the direction pad.']
+        ];
+        const KEY_MARK = /\s*\[(?:E|R|C|ESC|Shift|Espacio|Space|E ENTRAR|E TO ENTER|Espacio \/ Clic|Space \/ Click)\]/g;
+        let touchMode = false;
+        function forFingers(text) {
+            if (!touchMode) return text;
+            return FINGER_WORDS.reduce((out, [keys, fingers]) => out.replace(keys, fingers), text).replace(KEY_MARK, '');
+        }
+        /** Pasa la página a los controles táctiles. No hay vuelta atrás: el teclado, si lo hay, sigue sirviendo. */
+        function enableTouch() {
+            if (touchMode) return;
+            touchMode = true;
+            document.body.classList.add('touch');
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach((node) => {
+                const parent = node.parentElement;
+                if (!parent || ['SCRIPT', 'STYLE', 'OPTION'].includes(parent.tagName)) return;
+                const text = forFingers(node.nodeValue);
+                if (text === node.nodeValue) return;
+                node.nodeValue = text;
+                // una marca sola en su etiqueta deja un espacio suelto antes de la coma
+                const before = parent.previousSibling;
+                if (!text.trim() && before && before.nodeType === 3) before.nodeValue = before.nodeValue.trimEnd();
+            });
+            document.querySelectorAll('[title]').forEach((node) => { node.title = forFingers(node.title); });
         }
         function localizeFields(obj, fields) {
             if (GAME_LANG !== 'en') return;
@@ -707,7 +1095,7 @@
                 location.search = '?lang=' + picker.value;
             });
             if (GAME_LANG !== 'en') return;
-            document.title = 'Lunar Rescue Mission: South Pole (Roblox NASA Edition)';
+            document.title = 'Lunar Rescue Mission: South Pole';
             document.querySelectorAll('[data-i18n-html]').forEach((node) => {
                 const html = EN_HTML[node.dataset.i18nHtml];
                 if (html) node.innerHTML = html;
@@ -722,8 +1110,11 @@
                 if (key && Object.prototype.hasOwnProperty.call(EN, key)) node.nodeValue = raw.replace(raw.trim(), EN[key]);
             });
             document.querySelectorAll('[title]').forEach((node) => { node.title = tr(node.title); });
+            document.querySelectorAll('[aria-label]').forEach((node) => { node.setAttribute('aria-label', tr(node.getAttribute('aria-label'))); });
         }
         translateStaticPage();
+        // el dedo es el puntero principal, o la pantalla es la de un celular (la misma medida que usa la página principal)
+        if (window.matchMedia('(pointer: coarse), (max-width: 720px), (max-height: 520px)').matches) enableTouch();
 
         // =========================================================================
         // 1. MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API - MÚSICA, VOCES Y EFECTOS)
@@ -842,12 +1233,58 @@
         const portraitCanvas = document.getElementById('portraitCanvas');
         const portraitCtx = portraitCanvas.getContext('2d');
 
+        // medidas de la vista en unidades del mundo; `zoom` son píxeles de pantalla por unidad
+        const view = { zoom: 1, dpr: 1, w: 0, h: 0, top: 0, bottom: 0 };
         function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+            const w = canvas.clientWidth || window.innerWidth;
+            const h = canvas.clientHeight || window.innerHeight;
+            view.dpr = touchMode ? Math.min(2, window.devicePixelRatio || 1) : 1;
+            canvas.width = Math.round(w * view.dpr);
+            canvas.height = Math.round(h * view.dpr);
+            view.zoom = zoomFor(w);
+            view.w = w / view.zoom;
+            view.h = h / view.zoom;
+            measurePanels(h);
+        }
+        /** Los celulares ven el mundo un poco más pequeño: así cabe toda la tripulación (470 unidades). */
+        function zoomFor(width) {
+            return touchMode ? Math.min(1, width / 470) : 1;
+        }
+        /** Franja libre entre los paneles de arriba y los controles de abajo; ahí se centra al jugador. */
+        function measurePanels(h = canvas.clientHeight || window.innerHeight) {
+            view.top = 0;
+            view.bottom = view.h;
+            if (!touchMode) return;
+            const css = document.documentElement.style;
+            const hud = document.getElementById('hudTop').getBoundingClientRect();
+            css.setProperty('--hud-bottom', `${Math.round(hud.bottom)}px`);
+            css.setProperty('--console-height', `${Math.round(document.getElementById('orbitalConsole').getBoundingClientRect().height)}px`);
+            const below = document.getElementById(h > 520 ? 'mobileControls' : 'orbitalConsole').getBoundingClientRect();
+            if (hud.height && below.height && below.top > hud.bottom) {
+                view.top = hud.bottom / view.zoom;
+                view.bottom = below.top / view.zoom;
+            }
+        }
+        /** Letra de los rótulos del mundo; en celular nunca queda por debajo de 12 px en pantalla. */
+        function labelFont(px) {
+            return `bold ${touchMode ? Math.max(px, 12) / view.zoom : px}px Fredoka`;
+        }
+        /** Punto de la pantalla → punto del mundo que está dibujado ahí. */
+        function toWorld(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: (e.clientX - rect.left) / view.zoom + camera.x, y: (e.clientY - rect.top) / view.zoom + camera.y };
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
+        if (window.ResizeObserver) {
+            const panels = new ResizeObserver(() => measurePanels());
+            ['hudTop', 'orbitalConsole'].forEach((id) => panels.observe(document.getElementById(id)));
+        }
+        window.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'touch' || touchMode) return;
+            enableTouch();
+            resizeCanvas();
+        });
 
         let regolithPattern = null;
         function buildHDTextures() {
@@ -939,6 +1376,14 @@
 
         const camera = { x: 0, y: 0 };
         const keys = {};
+        function releaseKeys() {
+            Object.keys(keys).forEach((key) => { keys[key] = false; });
+        }
+        /** Detiene el juego al abrir una ventana, sin dejar ninguna tecla apretada. */
+        function pauseGame() {
+            game.paused = true;
+            releaseKeys();
+        }
 
         const lunarLandingSites = {
             shackleton: {
@@ -1181,7 +1626,7 @@
             },
             {
                 title: '3. Tu Misión de Rescate NASA',
-                text: 'Entra en la Nave CLPS, habla con los astronautas para aceptar sus tareas, sigue la luz amarilla guía en la Luna, gana puntos y mejora tu equipo en la Tienda Roblox.',
+                text: 'Entra en la Nave CLPS, habla con los astronautas para aceptar sus tareas, sigue la luz amarilla guía en la Luna, gana puntos y mejora tu equipo en la Tienda.',
                 svg: `<svg viewBox="0 0 400 160" class="w-full h-full">
                     <rect width="400" height="160" fill="#020617"/>
                     <rect x="110" y="75" width="32" height="48" rx="4" fill="#f8fafc"/>
@@ -1277,11 +1722,10 @@
         window.addEventListener('keyup', (e) => {
             keys[e.code] = false;
         });
+        window.addEventListener('blur', releaseKeys);
 
         canvas.addEventListener('mousemove', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const worldX = (e.clientX - rect.left) + camera.x;
-            const worldY = (e.clientY - rect.top) + camera.y;
+            const { x: worldX, y: worldY } = toWorld(e);
             player.aimAngle = Math.atan2(worldY - player.y, worldX - player.x);
             if (Math.cos(player.aimAngle) !== 0) {
                 player.facing = Math.cos(player.aimAngle) >= 0 ? 1 : -1;
@@ -1291,9 +1735,7 @@
         canvas.addEventListener('click', (e) => {
             if (!game.started || game.paused) return;
             sfx.init();
-            const rect = canvas.getBoundingClientRect();
-            const worldX = (e.clientX - rect.left) + camera.x;
-            const worldY = (e.clientY - rect.top) + camera.y;
+            const { x: worldX, y: worldY } = toWorld(e);
             player.aimAngle = Math.atan2(worldY - player.y, worldX - player.x);
 
             if (game.scene === 'ship') {
@@ -1308,24 +1750,65 @@
         });
 
         // Controles táctiles móviles
-        document.querySelectorAll('.mobile-btn').forEach(btn => {
-            const key = btn.dataset.key;
-            btn.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                keys[key] = true;
-            }, { passive: false });
-            btn.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                keys[key] = false;
-            }, { passive: false });
-            btn.addEventListener('mousedown', () => { keys[key] = true; });
-            btn.addEventListener('mouseup', () => { keys[key] = false; });
+        const dpad = document.getElementById('dpad');
+        const DPAD_KEYS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
+        let dpadFinger = null;
+        /** Flechas que corresponden a un punto de la cruceta: ocho direcciones y una zona muerta en el centro. */
+        function dpadDirections(e) {
+            const rect = dpad.getBoundingClientRect();
+            const dx = e.clientX - rect.left - rect.width / 2;
+            const dy = e.clientY - rect.top - rect.height / 2;
+            if (Math.hypot(dx, dy) < rect.width * 0.1) return [];
+            const eighth = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+            const first = DPAD_KEYS[Math.floor(eighth / 2)];
+            return eighth % 2 ? [first, DPAD_KEYS[(Math.floor(eighth / 2) + 1) % 4]] : [first];
+        }
+        function pressDpad(pressed) {
+            DPAD_KEYS.forEach((key) => {
+                keys[key] = pressed.includes(key);
+                dpad.querySelector(`[data-key="${key}"]`).classList.toggle('pressed', keys[key]);
+            });
+        }
+        dpad.addEventListener('pointerdown', (e) => {
+            if (dpadFinger !== null) return;
+            e.preventDefault();
+            dpadFinger = e.pointerId;
+            if (dpad.setPointerCapture) {
+                try { dpad.setPointerCapture(e.pointerId); } catch (err) { /* el dedo ya se levantó */ }
+            }
+            pressDpad(dpadDirections(e));
         });
+        dpad.addEventListener('pointermove', (e) => {
+            if (e.pointerId === dpadFinger) pressDpad(dpadDirections(e));
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => dpad.addEventListener(type, (e) => {
+            if (e.pointerId !== dpadFinger) return;
+            dpadFinger = null;
+            pressDpad([]);
+        }));
+        document.getElementById('mobileControls').addEventListener('contextmenu', (e) => e.preventDefault());
 
         document.getElementById('btnMobileInteract').addEventListener('click', handleInteraction);
         document.getElementById('btnMobileJump').addEventListener('click', triggerJump);
         document.getElementById('btnMobileRover').addEventListener('click', toggleDriveRover);
-        document.getElementById('btnMobilePulse').addEventListener('click', fireWeaponOrPulse);
+        document.getElementById('btnMobilePulse').addEventListener('click', () => {
+            if (!game.started || game.paused) return;
+            aimAtNearestMonster();
+            fireWeaponOrPulse();
+        });
+
+        /** El botón no tiene ratón con que apuntar: busca al monstruo más cercano; si no hay, dispara hacia donde camina. */
+        function aimAtNearestMonster() {
+            const near = monsters
+                .filter((m) => m.hp > 0)
+                .map((m) => ({ m, far: Math.hypot(m.x - player.x, m.y - player.y) }))
+                .filter(({ far }) => far < 430)
+                .sort((a, b) => a.far - b.far)[0];
+            if (!near) return;
+            // el rayo sale 12 unidades por encima de los pies
+            player.aimAngle = Math.atan2(near.m.y - (player.y - 12), near.m.x - player.x);
+            player.facing = near.m.x >= player.x ? 1 : -1;
+        }
 
         function triggerJump() {
             if (!game.started || game.paused || lunarRover.driven) return;
@@ -1497,6 +1980,7 @@
 
         function switchScene(newScene) {
             game.scene = newScene;
+            document.body.classList.toggle('in-ship', newScene === 'ship');
             if (newScene === 'surface') {
                 player.x = landerExterior.x;
                 player.y = landerExterior.y + 85;
@@ -1517,15 +2001,16 @@
             if (game.scene === 'ship') {
                 const holoX = SHIP_BOUNDS.x + SHIP_BOUNDS.w / 2;
                 const holoY = SHIP_BOUNDS.y + SHIP_BOUNDS.h / 2 + 12;
-                if (Math.hypot(player.x - holoX, player.y - holoY) < 76) {
-                    openSitePlannerModal();
-                    return;
-                }
+                // primero las personas: de camino a la Dra. Valeria se pisa la mesa, y el mapa ya tiene su botón arriba
                 for (const npc of npcs) {
                     if (Math.hypot(player.x - npc.x, player.y - npc.y) < 88) {
                         openDialogueModal(npc);
                         return;
                     }
+                }
+                if (Math.hypot(player.x - holoX, player.y - holoY) < 76) {
+                    openSitePlannerModal();
+                    return;
                 }
                 if (Math.hypot(player.x - airlockInterior.x, player.y - airlockInterior.y) < 75) {
                     switchScene('surface');
@@ -1588,7 +2073,7 @@
             } else {
                 document.getElementById('objectiveText').textContent = tr('🏆 ¡5/5 Misiones Completadas! Rescate Lunar Exitoso.');
                 setTimeout(() => {
-                    game.paused = true;
+                    pauseGame();
                     document.getElementById('victoryFinalPoints').textContent = tr('{points} Puntos NASA', { points: game.points });
                     document.getElementById('victoryModal').classList.remove('hidden');
                 }, 900);
@@ -1623,7 +2108,7 @@
             portraitCtx.arc(195, 58, 18, 0, Math.PI * 2);
             portraitCtx.fill();
 
-            // Cuerpo estilo Roblox del Astronauta
+            // Cuerpo del astronauta
             portraitCtx.fillStyle = npc.suitColor;
             portraitCtx.beginPath();
             portraitCtx.roundRect(75, 148, 110, 95, 16);
@@ -1664,7 +2149,7 @@
 
         function openDialogueModal(npc, isEmergencyIntro = false) {
             selectedNpc = npc;
-            game.paused = true;
+            pauseGame();
             drawAstronautPortrait(npc);
 
             // Entregar el Radio Comunicador NASA al iniciar contacto con la tripulación
@@ -1683,7 +2168,7 @@
                     const btn = document.createElement('button');
                     const isCurrent = member.id === npc.id;
                     const done = game.completedMissions.has(member.missionId);
-                    btn.className = `px-3 py-1 rounded-xl text-xs font-bold transition roblox-btn ${
+                    btn.className = `px-3 py-1 rounded-xl text-xs font-bold transition game-btn ${
                         isCurrent
                             ? 'bg-amber-400 text-slate-950'
                             : 'bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700'
@@ -1721,7 +2206,7 @@
             }
 
             document.getElementById('dialogueModal').classList.remove('hidden');
-            startDialogueTypewriter(textToSpeak, npc.voicePitch);
+            startDialogueTypewriter(forFingers(textToSpeak), npc.voicePitch);
         }
 
         function closeDialogueModal() {
@@ -1750,7 +2235,7 @@
         });
 
         // =========================================================================
-        // 9. TIENDA ROBLOX, PLANIFICADOR DE SITIOS NASA Y BALIZAS DE INVESTIGACIÓN
+        // 9. TIENDA, PLANIFICADOR DE SITIOS NASA Y BALIZAS DE INVESTIGACIÓN
         // =========================================================================
         const shopCatalog = [
             {
@@ -1816,7 +2301,7 @@
         shopCatalog.forEach((item) => localizeFields(item, ['name', 'desc']));
 
         function openShopModal() {
-            game.paused = true;
+            pauseGame();
             const grid = document.getElementById('shopItemsGrid');
             grid.innerHTML = '';
             shopCatalog.forEach(item => {
@@ -1834,10 +2319,10 @@
                         </div>
                         <p class="text-xs text-slate-400 mb-3">${item.desc}</p>
                     </div>
-                    <button ${owned || !canAfford ? 'disabled' : ''} class="w-full py-2 rounded-xl font-bold text-xs roblox-btn ${
+                    <button ${owned || !canAfford ? 'disabled' : ''} class="w-full py-2 rounded-xl font-bold text-xs game-btn ${
                         owned ? 'bg-slate-800 text-emerald-400 cursor-default'
                         : canAfford ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        : 'bg-slate-800 text-slate-400 cursor-not-allowed'
                     }">
                         ${owned ? tr('✓ Adquirido') : canAfford ? tr('Comprar Mejora') : tr('Puntos Insuficientes')}
                     </button>
@@ -1865,7 +2350,7 @@
         document.getElementById('btnCloseShop').addEventListener('click', closeShopModal);
 
         function openSitePlannerModal() {
-            game.paused = true;
+            pauseGame();
             const grid = document.getElementById('sitesComparisonGrid');
             grid.innerHTML = '';
             Object.entries(lunarLandingSites).forEach(([key, site]) => {
@@ -1925,7 +2410,7 @@
 
         function inspectResearchNode(node) {
             selectedResearchNode = node;
-            game.paused = true;
+            pauseGame();
             document.getElementById('researchTitle').textContent = node.title;
             document.getElementById('researchBody').textContent = node.body;
             document.getElementById('researchStats').textContent = node.stats;
@@ -1937,7 +2422,7 @@
             } else {
                 btn.textContent = tr('Registrar Datos Científicos (+75 Puntos)');
                 btn.disabled = false;
-                btn.className = 'w-full roblox-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm';
+                btn.className = 'w-full game-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm';
             }
             document.getElementById('researchModal').classList.remove('hidden');
         }
@@ -1966,6 +2451,7 @@
             player.lives = player.maxLives;
             player.invulnTimer = 90;
             game.scene = 'ship';
+            document.body.classList.add('in-ship');
             player.x = SHIP_BOUNDS.x + SHIP_BOUNDS.w / 2;
             player.y = SHIP_BOUNDS.y + SHIP_BOUNDS.h / 2 + 65;
             document.getElementById('gameOverModal').classList.add('hidden');
@@ -2053,6 +2539,8 @@
             if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
             if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
             if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+
+            if (touchMode && (dx !== 0 || dy !== 0)) player.aimAngle = Math.atan2(dy, dx);
 
             if (lunarRover.driven && game.scene === 'surface') {
                 if (dx !== 0 || dy !== 0) {
@@ -2161,7 +2649,7 @@
                             addFloatingText(player.x, player.y - 35, tr('-1 ❤️ ¡Cuidado!'), '#f43f5e');
                             updateHUD();
                             if (player.lives <= 0) {
-                                game.paused = true;
+                                pauseGame();
                                 document.getElementById('gameOverModal').classList.remove('hidden');
                             }
                         }
@@ -2176,13 +2664,19 @@
                 if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
             }
 
-            // Cámara suave centrada en el jugador
+            // Cámara centrada en el jugador, en la franja que dejan libre los paneles
+            const middleY = (view.top + view.bottom) / 2;
             if (game.scene === 'ship') {
-                camera.x = (SHIP_BOUNDS.x + SHIP_BOUNDS.w / 2) - canvas.width / 2;
-                camera.y = (SHIP_BOUNDS.y + SHIP_BOUNDS.h / 2) - canvas.height / 2;
+                camera.x = (SHIP_BOUNDS.x + SHIP_BOUNDS.w / 2) - view.w / 2;
+                // si la nave no cabe a lo alto entre los paneles, la cámara sigue al jugador
+                const highest = SHIP_BOUNDS.y - 30 - view.top;
+                const lowest = SHIP_BOUNDS.y + SHIP_BOUNDS.h + 30 - view.bottom;
+                camera.y = lowest <= highest
+                    ? (SHIP_BOUNDS.y + SHIP_BOUNDS.h / 2) - middleY
+                    : Math.max(highest, Math.min(lowest, player.y - middleY));
             } else {
-                camera.x = Math.max(0, Math.min(WORLD_SIZE - canvas.width, player.x - canvas.width / 2));
-                camera.y = Math.max(0, Math.min(WORLD_SIZE - canvas.height, player.y - canvas.height / 2));
+                camera.x = Math.max(0, Math.min(WORLD_SIZE - view.w, player.x - view.w / 2));
+                camera.y = Math.max(-view.top, Math.min(WORLD_SIZE - view.bottom, player.y - middleY));
             }
         }
 
@@ -2190,8 +2684,6 @@
         // 11. RENDERIZADO HD (NAVE CLPS CON MÁQUINAS/PANTALLAS, LUNA, ROVER, AVATARES)
         // =========================================================================
         function drawShipInterior() {
-            ctx.fillStyle = '#020617';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             ctx.save();
             ctx.translate(-camera.x, -camera.y);
@@ -2279,33 +2771,37 @@
             ctx.arc(holoX, holoY, 26 + Math.sin(timeNow * 1.5) * 3, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#e0f2fe';
-            ctx.font = 'bold 10px Fredoka';
+            ctx.font = labelFont(10);
             ctx.textAlign = 'center';
             ctx.fillText(tr('MAPA 3D [E]'), holoX, holoY + 4);
 
             // Escotilla inferior hacia la superficie lunar
+            const exitLabel = tr('🚪 SALIR A LA LUNA [E]');
+            ctx.font = labelFont(11);
+            const exitWidth = ctx.measureText(exitLabel).width + 16;
             ctx.fillStyle = '#facc15';
-            ctx.fillRect(airlockInterior.x - 52, airlockInterior.y - 12, 104, 22);
+            ctx.fillRect(airlockInterior.x - exitWidth / 2, airlockInterior.y - 12, exitWidth, 22);
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 11px Fredoka';
-            ctx.fillText(tr('🚪 SALIR A LA LUNA [E]'), airlockInterior.x, airlockInterior.y + 3);
+            ctx.fillText(exitLabel, airlockInterior.x, airlockInterior.y + 3);
 
             // Dibujar Astronautas NPC
             npcs.forEach(npc => {
-                drawRobloxCharacter(npc.x, npc.y, 0, 1, npc.suitColor, npc.accentColor, 0, false);
+                drawCharacter(npc.x, npc.y, 0, 1, npc.suitColor, npc.accentColor, 0, false);
                 ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 12px Fredoka';
+                ctx.font = labelFont(12);
                 ctx.textAlign = 'center';
-                ctx.fillText(npc.name, npc.x, npc.y - 54);
+                // el nombre se corre lo justo para no salirse de una pantalla estrecha
+                const half = ctx.measureText(npc.name).width / 2 + 6;
+                ctx.fillText(npc.name, Math.max(camera.x + half, Math.min(camera.x + view.w - half, npc.x)), npc.y - 54);
 
                 const isDone = game.completedMissions.has(npc.missionId);
                 ctx.fillStyle = isDone ? '#34d399' : '#facc15';
-                ctx.font = 'bold 16px Fredoka';
+                ctx.font = labelFont(16);
                 ctx.fillText(isDone ? '✓' : '!', npc.x, npc.y - 68);
             });
 
             // Dibujar al Jugador
-            drawRobloxCharacter(player.x, player.y, player.z, player.facing, '#38bdf8', '#facc15', player.walkCycle, game.hasPhotonicPistol);
+            drawCharacter(player.x, player.y, player.z, player.facing, '#38bdf8', '#facc15', player.walkCycle, game.hasPhotonicPistol);
 
             ctx.restore();
         }
@@ -2348,7 +2844,7 @@
                 ctx.lineWidth = 2;
                 ctx.stroke();
                 ctx.fillStyle = '#fef08a';
-                ctx.font = 'bold 11px Fredoka';
+                ctx.font = labelFont(11);
                 ctx.textAlign = 'center';
                 ctx.fillText(tr('☀️ ESTACIÓN SOLAR ELEVADA (ZONA SEGURA)'), sx, sy - 25);
             }
@@ -2393,7 +2889,7 @@
                     ctx.fill();
                 }
                 ctx.fillStyle = '#cbd5e1';
-                ctx.font = 'bold 11px Fredoka';
+                ctx.font = labelFont(11);
                 ctx.textAlign = 'center';
                 ctx.fillText(st.name, st.x, st.y + 48);
             });
@@ -2405,9 +2901,9 @@
                 ctx.arc(node.x, node.y, 16, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 11px Fredoka';
+                ctx.font = labelFont(11);
                 ctx.textAlign = 'center';
-                ctx.fillText('🔬 [E]', node.x, node.y - 22);
+                ctx.fillText(forFingers('🔬 [E]'), node.x, node.y - 22);
             });
 
             // Exterior de la Nave CLPS
@@ -2439,9 +2935,9 @@
                 ctx.fillRect(activeNpc.targetX - 28, activeNpc.targetY - 140, 56, 160);
 
                 ctx.fillStyle = '#facc15';
-                ctx.font = 'bold 13px Fredoka';
+                ctx.font = labelFont(13);
                 ctx.textAlign = 'center';
-                ctx.fillText(`🎯 ${activeNpc.targetLabel} [E]`, activeNpc.targetX, activeNpc.targetY - 35);
+                ctx.fillText(forFingers(`🎯 ${activeNpc.targetLabel} [E]`), activeNpc.targetX, activeNpc.targetY - 35);
             }
 
             // Dibujar Monstruos Lunares
@@ -2452,7 +2948,7 @@
             // Dibujar Jugador (si no está dentro del Rover)
             if (!lunarRover.driven) {
                 if (player.invulnTimer % 8 < 5) {
-                    drawRobloxCharacter(player.x, player.y, player.z, player.facing, '#38bdf8', '#facc15', player.walkCycle, game.hasPhotonicPistol);
+                    drawCharacter(player.x, player.y, player.z, player.facing, '#38bdf8', '#facc15', player.walkCycle, game.hasPhotonicPistol);
                 }
             }
 
@@ -2477,7 +2973,7 @@
             // Textos flotantes de puntos/daño
             floatingTexts.forEach(ft => {
                 ctx.fillStyle = ft.color;
-                ctx.font = 'bold 15px Fredoka';
+                ctx.font = labelFont(15);
                 ctx.textAlign = 'center';
                 ctx.fillText(ft.text, ft.x, ft.y);
             });
@@ -2485,12 +2981,12 @@
             // Iluminación dinámica según el ángulo de elevación del Sol en el Polo Sur
             const darkness = Math.max(0.05, Math.min(0.62, (12 - game.sunElevation) / 28));
             ctx.fillStyle = `rgba(2, 6, 23, ${darkness})`;
-            ctx.fillRect(camera.x, camera.y, canvas.width, canvas.height);
+            ctx.fillRect(camera.x, camera.y, view.w, view.h);
 
             ctx.restore();
         }
 
-        function drawRobloxCharacter(x, y, z, facing, suitColor, accentColor, walkCycle, hasGun) {
+        function drawCharacter(x, y, z, facing, suitColor, accentColor, walkCycle, hasGun) {
             ctx.save();
             // Sombra en el suelo
             ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -2504,7 +3000,7 @@
             ctx.fillStyle = '#94a3b8';
             ctx.fillRect(facing === 1 ? -16 : 6, -24, 10, 24);
 
-            // Piernas animadas estilo Roblox
+            // Piernas animadas
             const legOffset = Math.sin(walkCycle) * 5;
             ctx.fillStyle = '#cbd5e1';
             ctx.fillRect(-10, 4 + legOffset, 8, 14);
@@ -2562,7 +3058,7 @@
             ctx.fill();
 
             ctx.fillStyle = '#facc15';
-            ctx.font = 'bold 12px Fredoka';
+            ctx.font = labelFont(12);
             ctx.textAlign = 'center';
             ctx.fillText(tr('🚀 NAVE CLPS [E ENTRAR]'), 0, -78);
             ctx.restore();
@@ -2609,7 +3105,7 @@
 
             if (!driven) {
                 ctx.fillStyle = '#38bdf8';
-                ctx.font = 'bold 11px Fredoka';
+                ctx.font = labelFont(11);
                 ctx.textAlign = 'center';
                 ctx.fillText(tr('🚙 Rover Lunar [R]'), x, y - 26);
             }
@@ -2690,6 +3186,9 @@
         }
 
         function draw() {
+            ctx.setTransform(view.dpr * view.zoom, 0, 0, view.dpr * view.zoom, 0, 0);
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, view.w, view.h);
             if (game.scene === 'ship') {
                 drawShipInterior();
             } else {
