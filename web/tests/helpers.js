@@ -49,3 +49,32 @@ export function makeSite({ sunEl, sunAz, earthEl, earthAz, horizon, sunRadius = 
     },
   };
 }
+
+/**
+ * A site as the app starts with it: its sheet and the range of its dates, without the light data. `arrive()` lets
+ * the pending requests through and `fail()` drops them; use it with `vi.stubGlobal('fetch', lazy.fetch)`.
+ */
+export function makeLazySites(ids) {
+  const full = loadTinySite();
+  const raw = { 'horizon.json': readFileSync(join(DIR, 'horizon.json')), 'ephemeris.bin': readFileSync(join(DIR, 'ephemeris.bin')) };
+  const { startMs, stepMs, count } = full.eph;
+  const sites = new Map(ids.map((id) => [id, { info: { ...full.info, id }, dir: `/sites/${id}`, eph: { startMs, stepMs, count }, horizon: null, terrain: null }]));
+  let waiting = [];
+  const settle = async (id, finish) => {
+    const mine = waiting.filter((w) => w.url.includes(`/${id}/`));
+    waiting = waiting.filter((w) => !mine.includes(w));
+    mine.forEach(finish);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+  return {
+    sites,
+    requested: () => waiting.map((w) => w.url),
+    fetch: (url) => new Promise((resolve, reject) => waiting.push({ url, resolve, reject })),
+    arrive: (id) =>
+      settle(id, ({ url, resolve }) => {
+        const bytes = raw[url.split('/').pop()];
+        resolve({ ok: true, json: async () => JSON.parse(bytes.toString('utf8')), arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+      }),
+    fail: (id) => settle(id, ({ reject }) => reject(new Error('connection dropped'))),
+  };
+}

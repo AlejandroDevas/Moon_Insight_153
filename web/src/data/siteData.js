@@ -2,6 +2,9 @@ import { parseTerrain, terrainFingerprint } from '../scene/terrainData.js';
 
 const BYTES_PER_SAMPLE = 16; // 4 float32 values
 
+/** The dates an ephemeris covers. They come with the sheet of the site, so they are known before its data arrives. */
+const ephemerisRange = (meta) => ({ startMs: Date.parse(meta.start_utc), stepMs: meta.step_s * 1000, count: meta.count });
+
 /**
  * @param {ArrayBuffer} buffer float32 LE, per sample [sunEl, sunAz, earthEl, earthAz]
  * @param {{start_utc: string, step_s: number, count: number}} meta
@@ -20,9 +23,7 @@ export function parseEphemeris(buffer, meta) {
     return out;
   };
   return {
-    startMs: Date.parse(meta.start_utc),
-    stepMs: meta.step_s * 1000,
-    count: meta.count,
+    ...ephemerisRange(meta),
     sunEl: column(0),
     sunAz: column(1),
     earthEl: column(2),
@@ -130,29 +131,58 @@ export function ensureTerrain(site, onProgress = null) {
   return site.terrainPromise;
 }
 
+/** Whether the light data of a site (where the Sun and the Earth are, and the horizon) has arrived. */
+export const hasLight = (site) => Boolean(site.eph.sunEl);
+
+/**
+ * Load the light data of a site the first time it is needed (about 0.6 MB). Repeated calls share one request, and a
+ * failed one can be tried again.
+ * @param {object} site
+ * @returns {Promise<void>}
+ */
+export function ensureLight(site) {
+  if (hasLight(site)) return Promise.resolve();
+  site.lightPromise ??= Promise.all([
+    fetchOk(`${site.dir}/horizon.json`).then((response) => response.json()),
+    fetchOk(`${site.dir}/${site.info.ephemeris.file}`).then((response) => response.arrayBuffer()),
+  ])
+    .then(([horizonJson, buffer]) => {
+      const eph = parseEphemeris(buffer, site.info.ephemeris);
+      site.horizon = Float32Array.from(horizonJson.elevation_deg);
+      site.eph = eph;
+    })
+    .finally(() => {
+      site.lightPromise = null;
+    });
+  return site.lightPromise;
+}
+
+/** Everything the 3D scene needs of a site: its light data and its terrain. `onProgress` follows the terrain, by far the larger. */
+export function ensureSite(site, onProgress = null) {
+  return Promise.all([ensureTerrain(site, onProgress), ensureLight(site)]).then(([terrain]) => terrain);
+}
+
 /**
  * @param {string} baseUrl folder that holds one sub-folder per site
  * @param {string} id site id
- * @param {{terrain?: boolean}} [options] `terrain: false` skips the height map; fetch it later with ensureTerrain
+ * @param {{terrain?: boolean, light?: boolean}} [options] `terrain: false` skips the height map and `light: false` the
+ *   light data; fetch them later with ensureTerrain and ensureLight
  */
-export async function loadSite(baseUrl, id, { terrain: withTerrain = true } = {}) {
+export async function loadSite(baseUrl, id, { terrain: withTerrain = true, light: withLight = true } = {}) {
   const dir = `${baseUrl}/${id}`;
   const info = await (await fetchOk(`${dir}/info.json`)).json();
-  const [horizonJson, buffer] = await Promise.all([
-    fetchOk(`${dir}/horizon.json`).then((response) => response.json()),
-    fetchOk(`${dir}/${info.ephemeris.file}`).then((response) => response.arrayBuffer()),
-  ]);
   const site = {
     info,
     dir,
-    horizon: Float32Array.from(horizonJson.elevation_deg),
-    eph: parseEphemeris(buffer, info.ephemeris),
+    horizon: null,
+    eph: ephemerisRange(info.ephemeris),
+    lightPromise: null,
     terrain: null,
     albedo: null,
     start: null,
     terrainFingerprint: null,
     terrainPromise: null,
   };
-  if (withTerrain) await ensureTerrain(site);
+  await Promise.all([withLight && ensureLight(site), withTerrain && ensureTerrain(site)]);
   return site;
 }

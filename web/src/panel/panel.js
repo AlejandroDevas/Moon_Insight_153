@@ -1,8 +1,10 @@
+import { ensureLight, hasLight } from '../data/siteData.js';
 import { t } from '../i18n.js';
 import { evaluateScenario, viability } from '../metrics/scenario.js';
 import { TEAM } from '../team.js';
 import { renderDiff } from './compare.js';
 import { clampTime, renderControls } from './controls.js';
+import { renderLoadStatus } from './loadStatus.js';
 import { renderScenarioCard } from './scenarioCard.js';
 
 function el(tag, className, text) {
@@ -44,6 +46,7 @@ export function mountPanel(root, store, siteList, sites, { renderTimeline, audio
 
     let timeline = null;
     let plotted = null;
+    let pending = null; // the site whose data is on its way
 
     function syncInputs(scenario) {
       const select = controlsEl.querySelector(`[data-testid="site-${slot}"]`);
@@ -51,6 +54,23 @@ export function mountPanel(root, store, siteList, sites, { renderTimeline, audio
       if (select && select.value !== scenario.siteId) select.value = scenario.siteId;
       const value = new Date(scenario.timeMs).toISOString().slice(0, 16);
       if (time && time.value !== value && document.activeElement !== time) time.value = value;
+    }
+
+    /** The data of the site has not arrived: say so, instead of leaving the figures of the previous one, and fetch it. */
+    function showPending(site) {
+      timeline?.destroy();
+      timeline = null;
+      plotted = null;
+      chartEl.replaceChildren();
+      diffEl?.replaceChildren();
+      const stillWanted = () => sites.get(store.get().scenarios[slot]?.siteId) === site;
+      const status = (failed) =>
+        cardEl.replaceChildren(renderLoadStatus({ id: 'light', text: t(failed ? 'light.failed' : 'light.loading'), onRetry: failed ? () => showPending(site) : null }));
+      status(false);
+      ensureLight(site).then(
+        () => stillWanted() && update(store.get()),
+        () => stillWanted() && status(true),
+      );
     }
 
     let lastLevel = null; // null until the first render, so opening the page is silent
@@ -66,6 +86,12 @@ export function mountPanel(root, store, siteList, sites, { renderTimeline, audio
           return null;
         }
         syncInputs(scenario);
+        if (!hasLight(site)) {
+          if (pending !== site) showPending(site);
+          pending = site;
+          return null;
+        }
+        pending = null;
 
         const metrics = evaluateScenario(site, timeMs, state.windowMs);
         const verdict = viability(metrics, state.thresholds);

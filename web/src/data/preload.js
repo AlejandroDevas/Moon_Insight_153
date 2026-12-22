@@ -1,4 +1,4 @@
-import { ensureTerrain } from './siteData.js';
+import { ensureSite } from './siteData.js';
 
 /** Connections slower than this are left alone: the terrains are only fetched on demand there. */
 const SLOW_TYPES = new Set(['slow-2g', '2g', '3g']);
@@ -22,21 +22,23 @@ function defaultSchedule(callback) {
 }
 
 /**
- * Fetch the terrain of the other sites while the browser is idle, one at a time and after a pause, so that
+ * Fetch the data of the other sites while the browser is idle, one at a time and after a pause, so that
  * choosing one later is instant. Whatever the visitor does meanwhile comes first (a site chosen by hand shares
- * the same request). Skipped on a slow or data-saving connection.
+ * the same request). Skipped on a phone, where it could cost the visitor 20 MB of mobile data for sites they may never
+ * open (a phone browser does not say whether it is on Wi-Fi), and on a slow or data-saving connection.
  * @param {Map<string, object>} sites
  * @param {string} firstId the site already on screen
- * @param {{ensure?: Function, schedule?: (cb: () => void) => () => void, connection?: object, delayMs?: number}} [options]
+ * @param {{ensure?: Function, schedule?: (cb: () => void) => () => void, connection?: object, delayMs?: number, phone?: boolean}} [options]
  * @returns {() => void} stops it
  */
 export function startTerrainPreload(sites, firstId, {
-  ensure = ensureTerrain,
+  ensure = ensureSite,
   schedule = defaultSchedule,
   connection = globalThis.navigator?.connection,
   delayMs = 4_000,
+  phone = false,
 } = {}) {
-  if (!mayPreload(connection)) return () => {};
+  if (phone || !mayPreload(connection)) return () => {};
   const queue = [...sites.entries()].filter(([id, site]) => id !== firstId && site.info?.terrain && !site.terrain).map(([, site]) => site);
   let cancelled = false;
   let cancelStep = () => {};

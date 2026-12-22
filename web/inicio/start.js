@@ -1,6 +1,7 @@
 // The start screen: the Moon in 3D with a ring on every landing site. It shares three.js with the app (Vite bundles
 // both pages, so the library is downloaded once) and lives in its own page so the app itself opens straight on a site.
 import * as THREE from 'three';
+import { moonImages, wantsSmallImages } from './moonImages.js';
 import { createPinch } from './pinch.js';
 import { createSitePicker } from './sitePicker.js';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),KEY='inside-moon-153.lang';
@@ -28,21 +29,25 @@ const layout=()=>{shiftT=document.body.classList.contains('intro')?0:innerHeight
 const resize=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;layout();applyView();};addEventListener('resize',resize);resize();
 {const a=[];for(let i=0;i<1500;i++){const u=Math.random()*2-1,t=Math.random()*6.2832,q=Math.sqrt(1-u*u);a.push(q*Math.cos(t)*600,u*600,q*Math.sin(t)*600);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false})));}
-const tex=new THREE.TextureLoader().load('./moon.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
+/* `sky` says when the Moon is complete: only then are the craft in orbit fetched, which are an extra */
+const IMG=moonImages(wantsSmallImages(window,rd.capabilities.maxTextureSize)),sky=new THREE.LoadingManager(),skyDone=new Promise(done=>{sky.onLoad=done;}); /* listened to from the start: the images may arrive before the rest of this page has run */
+const tex=new THREE.TextureLoader(sky).load(IMG.moon);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=rd.capabilities.getMaxAnisotropy();
 /* Relieve real (LOLA/NASA) como mapa de normales: la luz del Sol marca cuencas, montañas y cráteres grandes */
-const nrm=new THREE.TextureLoader().load('./moon_normal.jpg');nrm.anisotropy=rd.capabilities.getMaxAnisotropy();
+const nrm=new THREE.TextureLoader(sky).load(IMG.moon_normal);nrm.anisotropy=rd.capabilities.getMaxAnisotropy();
 const R=10,mg=new THREE.Group(),moon=new THREE.Mesh(new THREE.SphereGeometry(R,160,96),new THREE.MeshStandardMaterial({map:tex,normalMap:nrm,normalScale:new THREE.Vector2(1.2,1.2),roughness:1}));
 mg.add(moon);
 /* Casquetes del polo sur en proyección polar estereográfica (sin el estiramiento del mapa rectangular):
    grande de 45°S al polo (mosaico LROC WAC) y pequeño de 85°S al polo (relieve LOLA de 20 m) */
-{const Rm=1737.4,L=new THREE.TextureLoader(),an=rd.capabilities.getMaxAnisotropy(),V2=new THREE.Vector2(1.2,1.2);
+{const Rm=1737.4,L=new THREE.TextureLoader(sky),an=rd.capabilities.getMaxAnisotropy(),V2=new THREE.Vector2(1.2,1.2);
  const capa=(ext,rf,off,cf,nf)=>{const Rp=R*rf,span=2*Math.atan(ext/(2*Rm)),geo=new THREE.SphereGeometry(Rp,192,40,0,Math.PI*2,Math.PI-span,span),P=geo.attributes.position,uv=geo.attributes.uv;
   for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),la=Math.asin(Math.max(-1,Math.min(1,y/Rp))),lo=Math.atan2(z,-x)-Math.PI,c=la+Math.PI/2,r=Math.min(1,2*Rm*Math.tan(c/2)/ext);
    uv.setXY(i,.5+.5*r*Math.sin(lo),.5+.5*r*Math.cos(lo));}
-  const ct=L.load(cf),cn=L.load(nf);ct.colorSpace=THREE.SRGBColorSpace;ct.anisotropy=cn.anisotropy=an;
-  mg.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:ct,normalMap:cn,normalScale:V2,roughness:1,polygonOffset:true,polygonOffsetFactor:off,polygonOffsetUnits:off})));};
- capa(1439.293,1.0006,-2,'./capa_color.jpg','./capa_normal.jpg');
- capa(151.68,1.0009,-4,'./polo_sur_color.jpg','./polo_sur_normal.jpg');}
+  let missing=2;const ready=()=>{cap.visible=--missing===0;},ct=L.load(cf,ready),cn=L.load(nf,ready); /* until both are here, the globe underneath shows */
+  ct.colorSpace=THREE.SRGBColorSpace;ct.anisotropy=cn.anisotropy=an;
+  const cap=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:ct,normalMap:cn,normalScale:V2,roughness:1,polygonOffset:true,polygonOffsetFactor:off,polygonOffsetUnits:off}));
+  cap.visible=false;mg.add(cap);};
+ capa(1439.293,1.0006,-2,IMG.capa_color,IMG.capa_normal);
+ capa(151.68,1.0009,-4,IMG.polo_sur_color,IMG.polo_sur_normal);}
 sc.add(mg);const dl=new THREE.DirectionalLight(0xffffff,3.2);dl.position.set(30,12,40);sc.add(dl,new THREE.AmbientLight(0xdbe4ff,.5));
 /* Misma convención de la textura: longitud 0 en +x, el este hacia -z */
 const ll=(la,lo)=>{const f=(90-la)*Math.PI/180,t=(lo+180)*Math.PI/180;return new THREE.Vector3(-Math.sin(f)*Math.cos(t),Math.cos(f),Math.sin(f)*Math.sin(t));};
@@ -105,12 +110,12 @@ const ORB=[
 ORB.forEach(o=>{const pts=[];for(let i=0;i<=180;i++)pts.push(o.at(i/180*Math.PI*2));
  sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8aa0c4,transparent:true,opacity:.28})));
  o.tag=document.createElement('div');o.tag.className='tag';o.tag.style.display='none';$('tags').appendChild(o.tag);});
-(async()=>{try{
+skyDone.then(async()=>{try{
  const [{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);
  const dr=new DRACOLoader();dr.setDecoderPath('../draco/');const gl=new GLTFLoader();gl.setDRACOLoader(dr);
  await Promise.all(ORB.map(async o=>{try{const m=(await gl.loadAsync(o.url)).scene,b=new THREE.Box3().setFromObject(m),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   m.position.sub(c);const h=new THREE.Group();h.add(m);h.scale.setScalar(o.size/Math.max(sz.x,sz.y,sz.z));h.visible=false;sc.add(h);o.obj=h;}catch(e){console.warn('Modelo NASA no cargado:',o.url,e);}}));
- dr.dispose();}catch(e){console.warn('Naves en órbita no disponibles',e);}})();
+ dr.dispose();}catch(e){console.warn('Naves en órbita no disponibles',e);}});
 const cl=new THREE.Vector3();
 function orbitStep(t){ORB.forEach(o=>{const m=o.phase+t/o.period*Math.PI*2,p=o.at(m);
  if(o.obj){o.obj.visible=true;o.obj.position.copy(p);o.obj.lookAt(0,0,0);}
