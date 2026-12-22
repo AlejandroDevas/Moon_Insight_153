@@ -244,7 +244,7 @@
     "coordinates_source": "Centro geométrico de la extensión del DEM Site11_final_adj_5mpp_surf.tif de PGDA (x -45000..-29000 m, y 7000..23000 m, estereográfica polar MOON_ME), convertido de XY a lat/lon con pyproj. Es un punto representativo de la región, no una posición de aterrizaje concreta.",
     "sign": {
       "es": {
-        "title": "Borde de de Gerlache (Sitio 11)",
+        "title": "Borde de Gerlache (Sitio 11)",
         "body": "De Gerlache es un cráter de unos 32 km de diámetro muy cerca del polo sur, vecino de Shackleton. Su borde lo une con Connecting Ridge, y su interior tiene zonas en sombra permanente.",
         "why": "NASA lo nombra en sus listas de regiones para Artemis (de Gerlache Rim 2 está entre las nueve de 2024). Es un borde alto y cercano a zonas de posible hielo, con luz y visibilidad de la Tierra que hay que comprobar punto por punto.",
         "facts": [

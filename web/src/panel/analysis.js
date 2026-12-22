@@ -1,4 +1,5 @@
 import { ensureLight, hasLight } from '../data/siteData.js';
+import { siteName } from '../data/siteName.js';
 import { formatDuration, getLocale, t } from '../i18n.js';
 import { horizonAt } from '../metrics/visibility.js';
 import { bestWindows, lightCalendar } from '../metrics/overview.js';
@@ -249,7 +250,7 @@ export function comparisonRows(siteList, sites, startMs, windowMs, thresholds) {
     const site = sites.get(entry.id);
     const { timeMs } = clampTime(site.eph, startMs);
     const metrics = evaluateScenario(site, timeMs, windowMs);
-    return { id: entry.id, name: entry.name, timeMs, metrics, verdict: viability(metrics, thresholds) };
+    return { id: entry.id, name: entry.name, label: siteName(entry, sites), timeMs, metrics, verdict: viability(metrics, thresholds) };
   });
 }
 
@@ -312,7 +313,7 @@ function renderComparison(siteList, sites, state, thresholds) {
     const verdict = el('td');
     verdict.append(verdictBadge(r.verdict.level));
     tr.append(
-      el('td', '', r.name),
+      el('td', '', r.label),
       el('td', `mono${r.id === topSun ? ' best' : ''}`, percent(r.metrics.sunFraction)),
       el('td', `mono${r.id === topEarth ? ' best' : ''}`, percent(r.metrics.earthFraction)),
       el('td', 'mono', formatDuration(r.metrics.longestSunMs)),
@@ -391,7 +392,8 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
     shownLocale = store.get().locale;
 
     const header = el('header', 'analysis-header');
-    const name = siteList.find((s) => s.id === state.siteId)?.name ?? state.siteId;
+    const shown = siteList.find((s) => s.id === state.siteId);
+    const name = shown ? siteName(shown, sites) : state.siteId;
     const heading = el('h2', '', t('analysis.title', { site: name }));
     heading.id = 'analysis-title';
     dialog.setAttribute('aria-labelledby', 'analysis-title');
@@ -403,7 +405,7 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
 
     const siteSelect = el('select');
     siteSelect.dataset.testid = 'analysis-site';
-    for (const entry of siteList) siteSelect.add(new Option(entry.name, entry.id, false, entry.id === state.siteId));
+    for (const entry of siteList) siteSelect.add(new Option(siteName(entry, sites), entry.id, false, entry.id === state.siteId));
     siteSelect.addEventListener('change', () => update({ siteId: siteSelect.value }));
 
     const start = el('input');

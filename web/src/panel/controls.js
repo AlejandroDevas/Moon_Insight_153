@@ -1,3 +1,4 @@
+import { siteName } from '../data/siteName.js';
 import { t } from '../i18n.js';
 
 const HOUR_MS = 3_600_000;
@@ -62,7 +63,7 @@ export function renderControls(container, store, siteList, sites, slot) {
 
   const select = document.createElement('select');
   select.dataset.testid = `site-${slot}`;
-  for (const entry of siteList) select.add(new Option(entry.name, entry.id, false, entry.id === scenario.siteId));
+  for (const entry of siteList) select.add(new Option(siteName(entry, sites), entry.id, false, entry.id === scenario.siteId));
   select.addEventListener('change', () => update({ siteId: select.value }));
 
   const warning = document.createElement('div');
