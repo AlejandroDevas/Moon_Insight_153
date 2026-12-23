@@ -70,6 +70,22 @@ describe('createTouchControls', () => {
     input.dispose();
   });
 
+  test('the stick works again after a finger that was gone before it could be followed', () => {
+    const { input, controls } = setup();
+    const stick = controls.el.querySelector('.scene-touch-stick');
+    stick.setPointerCapture = () => { throw new DOMException('No active pointer', 'NotFoundError'); };
+    stick.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+    const at = (type, id, clientX, clientY) => Object.assign(pointer(type, id), { clientX, clientY });
+    for (const id of [5, 6]) {
+      stick.dispatchEvent(at('pointerdown', id, 50, 0));
+      expect(input.read().forward).toBe(1);
+      stick.dispatchEvent(at('pointerup', id, 50, 0));
+      expect(input.read().forward).toBe(0);
+    }
+    controls.dispose();
+    input.dispose();
+  });
+
   test('a cancelled touch releases the button', () => {
     const { input, controls } = setup();
     button(controls, 'backward').dispatchEvent(pointer('pointerdown'));

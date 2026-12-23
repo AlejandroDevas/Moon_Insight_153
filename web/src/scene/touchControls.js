@@ -19,6 +19,15 @@ export function isTouchDevice(env = window) {
   return coarse || touchy;
 }
 
+/** Keep hearing a finger that slides off the control. It fails when the finger is already gone; its `pointerup` still comes. */
+function follow(element, event) {
+  try {
+    element.setPointerCapture?.(event.pointerId);
+  } catch {
+    /* gone */
+  }
+}
+
 /** How far (0..1 of the radius) the stick must be pushed before it counts: a small slip of the thumb does nothing. */
 export const STICK_DEAD_ZONE = 0.3;
 /** How far (as a share of the stick's radius) the knob travels from the centre at full push. */
@@ -63,7 +72,7 @@ export function createTouchControls(input) {
     }
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
-      button.setPointerCapture?.(event.pointerId);
+      follow(button, event);
       held.add(event.pointerId);
       apply();
     });
@@ -137,7 +146,7 @@ export function createTouchControls(input) {
     if (stickPointer !== null) return; // one thumb at a time
     event.preventDefault();
     stickPointer = event.pointerId;
-    stick.setPointerCapture?.(event.pointerId);
+    follow(stick, event);
     stick.classList.add('held');
     stickMove(event);
   });
