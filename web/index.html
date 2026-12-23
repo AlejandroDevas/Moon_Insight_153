@@ -7,6 +7,7 @@
     <meta name="author" content="Israel Alejandro Calvario Mena, Gerardo Andrés Galindo Aparicio, Jessica Betzania Texis Juárez" />
     <title>Moon Insight 153</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#090909" />
     <!-- what messaging apps and social networks show for the link; they need full addresses -->
@@ -41,6 +42,7 @@
       #splash p { margin: 0; color: #aaa69b; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: .04em; }
       #splash [hidden] { display: none; }
       #splash button { min-height: 44px; padding: 0 22px; border: 1px solid #d4ad5b; border-radius: 8px; background: none; color: #d4ad5b; font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer; }
+      #splash a { padding: 12px; color: #d4ad5b; }
       #splash .splash-bar { width: min(240px, 60vw); height: 2px; overflow: hidden; background: #393731; }
       #splash .splash-bar::after { content: ''; display: block; width: 40%; height: 100%; background: #d4ad5b; animation: splash-slide 1.4s ease-in-out infinite; }
       @keyframes splash-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -53,6 +55,7 @@
       <div class="splash-bar" aria-hidden="true"></div>
       <p id="splash-text">Cargando…</p>
       <button id="splash-retry" type="button" hidden>Reintentar</button>
+      <a id="splash-home" hidden></a>
     </div>
     <div id="scene"></div>
     <div id="app"></div>

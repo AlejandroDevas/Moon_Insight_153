@@ -6,6 +6,7 @@
 <title>Moon Insight 153 · Elige un sitio</title>
 <meta name="description" content="Explora nueve sitios de aterrizaje en el polo sur de la Luna: luz del Sol, contacto con la Tierra y terreno en 3D, de 2026 a 2030.">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#090909">
 <!-- what messaging apps and social networks show for the link; they need full addresses -->
@@ -83,6 +84,8 @@ body.chosen #all{display:none}
 @media (min-width:900px) and (min-height:521px){#sites,#sites:not(.open){flex-wrap:wrap;justify-content:center;max-width:980px;margin:0 auto;-webkit-mask-image:none;mask-image:none}#sites.open{flex-direction:row;max-height:none;overflow:visible}#sites.open button{width:auto;font-size:.86rem}#all{display:none}}
 #go{display:block;width:100%;min-height:48px;margin-top:14px;background:var(--acc);color:#1a1405;font-size:1rem;font-weight:700}
 #go:hover{filter:brightness(1.08)}
+#go:disabled{background:#ffffff1f;color:var(--mut);cursor:default;filter:none}
+#sites button.away{border-style:dashed;color:var(--mut)}#sites button small{font-size:.78rem}
 body.chosen #hints{display:none}
 /* a phone held sideways: the card needs the height of the title, and says the essential */
 @media (max-height:520px){body.chosen #top,#iB{display:none}.card{padding:12px}.card h2{margin:4px 0 8px}#go{margin-top:10px;min-height:44px}}
@@ -100,6 +103,7 @@ button{padding:12px;border:0;border-radius:9px;background:#ffffff18;color:var(--
 #errRetry{min-height:44px;padding:0 22px;background:var(--acc);color:#1a1405;font-weight:700}
 #errRetry:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 #note{margin:12px 0 0;max-width:80ch;font-size:.92rem;line-height:1.45;color:var(--mut)}
+body:not(.flat) #note{width:fit-content;max-width:min(52ch,100%);box-sizing:border-box;padding:8px 12px;border:1px solid #ffffff24;border-radius:12px;background:#0c0b09e6;color:var(--fg)}
 /* no 3D graphics: no Moon to turn, so the list of sites takes its place */
 .flat canvas,.flat #tags,.flat #wires,.flat #hints{display:none}
 .flat:not(.chosen) #dock{top:calc(env(safe-area-inset-top,0px) + 124px);bottom:auto;padding-bottom:0;background:none}

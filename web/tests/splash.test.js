@@ -52,6 +52,13 @@ describe('opening a site without a connection', () => {
     expect(byId('splash-retry').textContent).toBe('Try again');
   }, 30_000);
 
+  test('there is a way out to choose another site', async () => {
+    await openOffline('?site=haworth&lang=en');
+    expect(byId('splash-home').hidden).toBe(false);
+    expect(byId('splash-home').textContent).toBe('Choose another site');
+    expect(byId('splash-home').getAttribute('href')).toMatch(/inicio\/index\.html\?lang=en$/);
+  }, 30_000);
+
   test('trying again asks for the data again, without reloading the page', async () => {
     const fetch = await openOffline('?site=haworth&lang=es');
     const before = fetch.mock.calls.length;

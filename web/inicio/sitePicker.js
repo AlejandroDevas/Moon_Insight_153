@@ -34,8 +34,9 @@ export function createSitePicker(root, { onSelect, toggle = null, onToggle = () 
     /**
      * @param {string[]} names in the order of the rings, in the active language
      * @param {{show: string, hide: string}} [toggleLabels] what the button of the whole list says
+     * @param {string[]} [notes] a remark on the sites that cannot be entered now, '' on the others
      */
-    render(names, toggleLabels = labels) {
+    render(names, toggleLabels = labels, notes = []) {
       labels = toggleLabels;
       buttons = names.map((name, i) => {
         const button = document.createElement('button');
@@ -45,6 +46,12 @@ export function createSitePicker(root, { onSelect, toggle = null, onToggle = () 
         const text = document.createElement('span');
         text.textContent = name;
         button.append(number, text);
+        if (notes[i]) {
+          const note = document.createElement('small');
+          note.textContent = notes[i];
+          button.classList.add('away');
+          button.append(note);
+        }
         button.addEventListener('click', () => onSelect(i));
         return button;
       });

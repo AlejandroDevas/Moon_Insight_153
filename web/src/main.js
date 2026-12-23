@@ -23,6 +23,7 @@ import { createAudioCue } from './scene/audioCue.js';
 import { createRoverHum } from './scene/roverHum.js';
 import './scene/scene.css';
 import { isTouchDevice } from './scene/touchControls.js';
+import { keepForOffline } from './offline/keep.js';
 import { createStore } from './state.js';
 import { mountInterface } from './ui/interface.js';
 import { isPhone } from './ui/phone.js';
@@ -114,7 +115,7 @@ async function main() {
       data = await loadOpeningData();
     } catch (error) {
       console.error(error);
-      await askToRetry('app.loadError'); // in place: without a connection, reloading would lose the page as well
+      await askToRetry('app.loadError', `${import.meta.env.BASE_URL}inicio/index.html?lang=${locale}`); // in place: without a connection, reloading would lose the page as well
     }
   }
   try {
@@ -126,6 +127,7 @@ async function main() {
     return;
   }
   hideSplash();
+  if (import.meta.env.PROD) keepForOffline(`${import.meta.env.BASE_URL}sw.js`); // after the opening, so it takes nothing from it
 }
 
 const STARTED_KEY = 'inside-moon-153.started';

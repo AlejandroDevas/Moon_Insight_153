@@ -195,6 +195,17 @@ npm --prefix web run plan-starts   # recalcula web/public/sites/*/start.json (ha
 
 **Integración continua:** `.github/workflows/ci.yml` ejecuta en cada push a `main` y en cada pull request el lint, las pruebas y el build de `web/`, y las pruebas Python de `data-pipeline/` (las de efemérides se saltan solas si no están los kernels SPICE, que no se versionan). Los saltos de línea se normalizan a LF con `.gitattributes` y `.editorconfig`.
 
+### Instalarla y usarla sin conexión
+
+La página publicada se puede instalar como una aplicación y abre sin internet lo que ya se visitó en ese dispositivo.
+
+- **Instalarla:** en Android, menú de Chrome › *Instalar aplicación* (o *Agregar a pantalla principal*); en iPhone, Safari › *Compartir* › *Agregar a inicio*; en computadora, el icono de instalar de la barra de direcciones de Chrome o Edge. Nombre, iconos y colores: `web/public/manifest.webmanifest`.
+- **Qué se guarda:** en la primera visita, las páginas, el programa, el juego y las fichas de los sitios (~0,6 MB comprimidos). Lo pesado (terreno, luz, modelos, imágenes de la Luna) se guarda solo cuando se abre: cada sitio visitado ocupa unos 3 o 4 MB.
+- **Sin conexión:** la pantalla de inicio marca los sitios sin guardar y solo deja entrar a los demás. En Análisis, los sitios que nunca se cargaron no tienen datos.
+- **Versiones nuevas:** con conexión, la página se pide siempre primero al servidor, así que la versión nueva se ve en la primera visita; la guardada solo se usa si el servidor no contesta en 3 s. Cada archivo se guarda con la huella (SHA-256) de su contenido, de modo que no se mezclan archivos de dos versiones, y al actualizar solo se descarga lo que cambió. Si cambian los datos de un sitio, hay que volver a visitarlo para tenerlo sin conexión.
+- **Cómo está hecho:** `web/src/offline/worker.js` (el *service worker*), `web/src/offline/keep.js` (la parte de la página) y `web/scripts/offline-release.mjs`, que al compilar escribe `sw.js` con la lista de archivos. Pruebas: `web/tests/offlineWorker.test.js` y `web/tests/offline.test.js`.
+- **Límites:** necesita `https` (o `localhost`), así que no funciona por la IP de la red local ni con `npm run dev`. El navegador puede borrar lo guardado si falta espacio o si la página pasa mucho tiempo sin abrirse.
+
 ### Verlo desde otro dispositivo (red local)
 
 Sirve para enseñar el proyecto en un móvil, una tableta u otro equipo conectado al **mismo Wi-Fi o red** que tu ordenador. No hace falta internet ni cuenta de nadie: el tráfico no sale de tu red.

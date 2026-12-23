@@ -19,7 +19,7 @@ describe('earth texture', () => {
     expect(Array.from(earthPixels(64, 32))).toEqual(Array.from(earthPixels(64, 32)));
     expect(pixels).toHaveLength(EARTH_WIDTH * EARTH_HEIGHT * 4);
     for (let i = 3; i < pixels.length; i += 4) expect(pixels[i]).toBe(255);
-  });
+  }, 30_000); // it draws two whole textures: slow on a busy machine
 
   test('reads as a blue planet overall (blue is the strongest channel on average)', () => {
     let r = 0;

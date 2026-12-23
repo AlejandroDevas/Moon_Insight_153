@@ -78,6 +78,36 @@ test('without a connection it says so in plain words, and trying again brings th
   expect(byId('all').textContent).toBe('Ocultar la lista');
 }, 30_000);
 
+/** The files kept on this device answer, and the server does not. */
+const onlyKept = vi.fn(async (url, options) => {
+  if (options?.cache === 'no-store') throw new TypeError('Failed to fetch');
+  return online(url);
+});
+const keepSites = (...ids) => vi.stubGlobal('caches', { open: async () => ({ keys: async () => ids.flatMap((id) => ['terrain.bin', 'ephemeris.bin', 'horizon.json'].map((file) => ({ url: `https://example.org/sites/${id}/${file}?rev=1` }))) }) });
+
+test('without a connection it says which sites can be opened, and only those can', async () => {
+  keepSites('haworth');
+  await open(onlyKept);
+  byId('play').click();
+  await vi.waitFor(() => expect(siteButtons()).toHaveLength(SITES.length));
+  await vi.waitFor(() => expect(byId('note').textContent).toBe('Sin conexión: puedes abrir los sitios que ya visitaste en este dispositivo.'));
+  expect(byId('note').hidden).toBe(false);
+  const names = siteButtons().filter((button) => !button.classList.contains('away')).map((button) => button.querySelector('span').textContent);
+  expect(names).toEqual(['Haworth']);
+  siteButtons()[3].click();
+  expect(byId('go').disabled).toBe(false);
+  siteButtons()[0].click();
+  expect(byId('go').disabled).toBe(true);
+  expect(byId('go').textContent).toBe('Necesita conexión');
+  expect(siteButtons()[0].textContent).toMatch(/sin guardar/);
+
+  vi.stubGlobal('fetch', online); // the connection comes back
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expect(byId('go').disabled).toBe(false));
+  expect(byId('go').textContent).toBe('Entrar al sitio');
+  expect(siteButtons().some((button) => button.classList.contains('away'))).toBe(false);
+}, 30_000);
+
 test('a server error counts as a failure too', async () => {
   await open(vi.fn(async () => ({ ok: false, status: 503, json: async () => [] })));
   await vi.waitFor(() => expect(byId('err').hidden).toBe(false));

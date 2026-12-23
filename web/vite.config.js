@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { offlineRelease } from './scripts/offline-release.mjs';
 
 export default defineConfig({
   base: './',
+  plugins: [offlineRelease()],
   build: {
     rolldownOptions: {
       // two pages: the app, and the start screen with the Moon (inicio/), which shares the three.js file with it
