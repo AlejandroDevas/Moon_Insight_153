@@ -67,7 +67,7 @@ describe('mountPanel', () => {
   test('Compare adds scenario B with a diff block; pressing it again removes B', () => {
     const { root, store } = setup();
     q(root, 'compare-toggle').click();
-    expect(store.get().scenarios.B).toEqual(store.get().scenarios.A);
+    expect(store.get().scenarios.B).toEqual({ ...store.get().scenarios.A, siteId: 'other' }); // another site, the same date
     expect(root.querySelectorAll('.scenario')).toHaveLength(2);
     expect(q(root, 'diff-sunFraction').textContent).toBe('0 pp');
     q(root, 'compare-toggle').click();

@@ -10,7 +10,6 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import { startTerrainPreload } from './data/preload.js';
 import { ensureSite, loadSite } from './data/siteData.js';
 import { setLocale } from './i18n.js';
-import { litStart } from './metrics/overview.js';
 import { openingPrefs, startPrefsSync } from './prefs.js';
 import { parseUrlState, startUrlSync } from './urlState.js';
 import { DEFAULT_THRESHOLDS } from './metrics/scenario.js';
@@ -24,6 +23,7 @@ import { createRoverHum } from './scene/roverHum.js';
 import './scene/scene.css';
 import { isTouchDevice } from './scene/touchControls.js';
 import { keepForOffline } from './offline/keep.js';
+import { openingTime } from './openingTime.js';
 import { createStore } from './state.js';
 import { mountInterface } from './ui/interface.js';
 import { isPhone } from './ui/phone.js';
@@ -46,19 +46,6 @@ function startingLocale() {
   return wanted === 'en' ? 'en' : 'es';
 }
 const DAY_MS = 24 * 3_600_000;
-const OPENING_YEAR = 2027;
-const OPENING_STAY_MS = 7 * DAY_MS;
-
-/** First date shown: the sunniest week of the opening year, so the terrain is lit on arrival (1 Jan if none fits). */
-function openingTime(site) {
-  const fallback = Date.UTC(OPENING_YEAR, 0, 1);
-  const lit = litStart(site, {
-    stayMs: OPENING_STAY_MS,
-    fromMs: fallback,
-    toMs: Date.UTC(OPENING_YEAR + 1, 0, 1),
-  });
-  return clampTime(site.eph, lit ?? fallback).timeMs;
-}
 
 /** What the page needs before it can show anything: the list of sites, the sheet of each and the data of the first one. */
 async function loadOpeningData() {

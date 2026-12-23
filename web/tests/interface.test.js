@@ -277,7 +277,7 @@ describe('planner drawer', () => {
   test('turning Compare on opens the planner with both scenarios; turning it off leaves the planner as it is', () => {
     const { store, drawer } = setup();
     q('compare-toggle').click();
-    expect(store.get().scenarios.B).toEqual(store.get().scenarios.A);
+    expect(store.get().scenarios.B).toEqual({ ...store.get().scenarios.A, siteId: 'other' }); // another site, the same date
     expect(store.get().panelOpen).toBe(true);
     expect(drawer.classList.contains('compare-open')).toBe(true);
     expect(q('compare-toggle').getAttribute('aria-checked')).toBe('true');

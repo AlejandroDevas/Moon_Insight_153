@@ -80,3 +80,52 @@ describe('the "copy link" menu item', () => {
     expect(document.querySelector('.toast')).toBeNull();
   });
 });
+
+describe('sharing from a phone', () => {
+  function open(navigator, touch = true) {
+    vi.stubGlobal('navigator', navigator);
+    vi.stubGlobal('matchMedia', () => ({ matches: touch, addEventListener() {}, removeEventListener() {} }));
+    const store = createStore({ ...state(), viewMode: 'follow', panelOpen: false });
+    const sign = { es: { title: 'Haworth (cráter)' }, en: { title: 'Haworth' } };
+    const top = createTopBar(store, { analysis: { open() {} }, sites: new Map([['haworth', { info: { sign } }]]), siteList: [{ id: 'haworth', name: 'Haworth' }] });
+    top.refresh(store.get());
+    document.body.append(top.el);
+    return top.el.querySelector('[data-testid="share-link"]');
+  }
+  const settle = () => new Promise((done) => setTimeout(done));
+
+  test('opens the share menu of the phone with the site, the date and the link', async () => {
+    const share = vi.fn().mockResolvedValue();
+    const item = open({ share, clipboard: { writeText: vi.fn() } });
+    expect(item.textContent).toContain('Compartir enlace');
+    item.click();
+    await settle();
+    expect(share).toHaveBeenCalledWith({ title: 'Moon Insight 153', text: 'Haworth (cráter) · 2027-09-18 14:00 UTC', url: expect.stringContaining('site=haworth') });
+    expect(document.querySelector('.toast')).toBeNull();
+  });
+
+  test('closing that menu is not a failure', async () => {
+    const writeText = vi.fn();
+    open({ share: () => Promise.reject(new DOMException('', 'AbortError')), clipboard: { writeText } }).click();
+    await settle();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(document.querySelector('.toast')).toBeNull();
+  });
+
+  test('if the menu cannot open, the link is copied', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    open({ share: () => Promise.reject(new DOMException('', 'NotAllowedError')), clipboard: { writeText } }).click();
+    await settle();
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(document.querySelector('.toast').textContent).toBe('Enlace copiado');
+  });
+
+  test('on a computer the link is copied, as always', async () => {
+    const share = vi.fn();
+    const item = open({ share, clipboard: { writeText: vi.fn().mockResolvedValue() } }, false);
+    expect(item.textContent).toContain('Copiar enlace');
+    item.click();
+    await settle();
+    expect(share).not.toHaveBeenCalled();
+  });
+});
