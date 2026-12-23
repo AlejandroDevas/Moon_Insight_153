@@ -1,5 +1,7 @@
 # Moon Insight 153
 
+**[Abrir la aplicación](https://alejandrodevas.github.io/Moon_Insight_153/)** · [Jugar a «Misión Rescate Lunar»](https://alejandrodevas.github.io/Moon_Insight_153/juego/index.html)
+
 *Navegador de sitios de aterrizaje lunar.* Herramienta web para evaluar un sitio y una fecha de aterrizaje en el polo sur lunar, y un pequeño juego 3D para recorrer esos sitios. Proyecto para el NASA Space Apps Challenge 2026 (reto "CLPS Lunar Mission Browser").
 
 Responde a la pregunta de planificación —¿qué sitio y qué fecha dan mejor luz y mejor visibilidad de la Tierra?— con la posición del Sol y de la Tierra respecto al **horizonte real del terreno**, y deja explorar el lugar en 3D con un rover.
@@ -25,7 +27,7 @@ Hitos del [diseño](docs/superpowers/specs/2026-11-14-lunar-navigator-design.md)
 | M2 | Escena 3D con terreno, Sol, Tierra, rover y cartel | Hecho |
 | M3 | Cinco regiones con horizonte lejano (hoy son nueve) | Hecho |
 | M4 | Animación, sonido, textos, accesibilidad, README con fuentes y límites | Hecho |
-| Extras | Ventana de Análisis, señales y datos por sitio, módulo y rocas, Tierra NASA, polvo, mapa de tonos LROC, tutorial, juego «Misión Rescate Lunar» | Hecho |
+| Extras | Ventana de Análisis, señales y datos por sitio, módulo y rocas, Tierra NASA, polvo, mapa de tonos LROC, tutorial, juego «Misión Rescate Lunar», versión para celular, instalación y uso sin conexión | Hecho |
 
 Pendiente o por decidir: ver [Ideas y pendiente](#ideas-y-pendiente).
 
@@ -256,6 +258,7 @@ Los kernels SPICE (`de421.bsp`, `moon_pa_de421_1900-2050.bpc`, `moon_080317.tf`,
 | Tierra | NASA Earth Observatory, *Blue Marble: Next Generation* | Recoloreado el océano; `web/public/textures/README.md` |
 | Fuentes tipográficas | Barlow, Barlow Condensed e IBM Plex Mono, también en el inicio y en el juego | Licencia OFL (paquetes `@fontsource`) |
 | Sonido (efectos, llamada de radio, música y zumbido del rover) | Sintetizado en el navegador con Web Audio | No hay archivos de audio, así que no hay licencias que atribuir. Los tonos Quindar (2525 y 2475 Hz) reproducen frecuencias documentadas del Apolo, no grabaciones de NASA; `docs/investigacion-audio.md` recoge las fuentes y las opciones descartadas |
+| Bibliotecas de la página | [three.js](https://threejs.org/) (3D), [uPlot](https://github.com/leeoniya/uPlot) (gráficas) y el decodificador [Draco](https://github.com/google/draco) (modelos 3D) | three.js y uPlot, licencia MIT; Draco, de Google, licencia Apache 2.0 |
 | CSS del juego | Tailwind CSS 3.4 | Licencia MIT; solo se usa para compilar `web/public/juego/tailwind.css` |
 
 NASA no respalda este proyecto. Los modelos y las imágenes de NASA se usan según las [guías de uso de medios de NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/).
@@ -279,13 +282,17 @@ En orden alfabético por apellido:
 
 En la página, los nombres aparecen discretos al final del planificador (menú → Planificador) y en la etiqueta `author` del HTML. Salen de un único archivo, `web/src/team.js`.
 
+## Licencia
+
+El código es libre con la [licencia MIT](LICENSE): se puede usar, copiar y modificar si se conservan los nombres de los autores y el aviso. Los datos, modelos e imágenes de NASA, las fuentes tipográficas y el decodificador Draco no son del equipo y siguen sus propias condiciones: ver [Créditos de modelos, imágenes y datos](#créditos-de-modelos-imágenes-y-datos).
+
 ## Uso de inteligencia artificial
 
 El proyecto se hizo con ayuda de herramientas de IA, y se declaran aquí. El equipo decidió el rumbo, revisó y aceptó los cambios. La IA no es una fuente de datos: las cifras salen de las fuentes de NASA, USGS y LROC citadas y de las efemérides de Skyfield, validadas contra JPL Horizons.
 
 | Herramienta | Para qué se usó | Dónde se nota |
 |---|---|---|
-| **Claude** (Claude Code, de Anthropic; modelo Claude Sonnet 5.5) | **Codificación:** el pipeline de datos (horizonte, efemérides, terreno), el panel, la escena 3D, la ventana de Análisis, la interfaz tipo reproductor, el rendimiento del 3D, el tutorial, el sonido, la integración y la traducción al inglés del juego, y las pruebas automáticas. **Investigación:** fuentes de NASA, USGS y LROC para los carteles de los sitios, la elección de modelos 3D y texturas con licencia de NASA, las opciones de audio con sus licencias, y la revisión y redacción de este README y de las notas de diseño. | La mayoría de los commits (68 de 78 al 15 de noviembre de 2026) llevan la línea `Co-Authored-By: Claude`. Los diseños y planes están en `docs/superpowers/`, y las notas de audio en `docs/investigacion-audio.md` |
+| **Claude** (Claude Code, de Anthropic; modelos Claude Sonnet 5.5, en noviembre de 2026, y Claude Opus 5.6, en diciembre) | **Codificación:** el pipeline de datos (horizonte, efemérides, terreno), el panel, la escena 3D, la ventana de Análisis, la interfaz tipo reproductor, el rendimiento del 3D, el tutorial, el sonido, la integración y la traducción al inglés del juego, la adaptación al celular, el uso sin conexión y las pruebas automáticas. **Investigación:** fuentes de NASA, USGS y LROC para los carteles de los sitios, la elección de modelos 3D y texturas con licencia de NASA, las opciones de audio con sus licencias, y la revisión y redacción de este README y de las notas de diseño. | La mayoría de los commits (91 de 149 al 22 de diciembre de 2026, sin contar las fusiones) llevan la línea `Co-Authored-By: Claude`. Los diseños y planes están en `docs/superpowers/`, y las notas de audio en `docs/investigacion-audio.md` |
 | **Cursor** | **Codificación:** la interfaz y el rendimiento. | Las reglas de dirección visual `.cursor/rules/ui-design.mdc` y el commit «Actualiza interfaz y rendimiento». Esas reglas describen el diseño anterior (panel fijo a la derecha); la interfaz actual está en `docs/diseno-interfaz.md` |
 | **Gemini** (Google) | **Investigación** y documentos del proyecto. | No deja marcas en el historial: esta fila se basa en lo que declaró el equipo |
 
@@ -321,4 +328,4 @@ No se usó ChatGPT ni otras herramientas de IA. Estas herramientas se usaron par
 - Coordenadas de aterrizaje concretas en vez del centro del DEM.
 - Las regiones de Artemis que aún faltan (Peak near Cabeus B, Mons Mouton, Mons Mouton Plateau, Slater Plain, Amundsen Rim, Faustini Rim A…): PGDA no publica un DEM de 5 m suelto para ellas; habría que recortarlas del mosaico de 5 m de 87–90° S (unos 3,3 GB) o usar el DEM regional de 80 m (menos detalle). Ver la tabla de la sección siguiente.
 - Mapa de tonos para Nobile Rim 1, Nobile Rim 2 y Leibnitz Beta Plateau: el mosaico polar de LROC NAC termina en 85,5° S; haría falta otro producto de LROC para esas latitudes.
-- La precarga en reposo de los otros sitios ya existe (`web/src/data/preload.js`: uno a uno, a los 4 s de arrancar y solo si el navegador está libre; se salta en celulares y tabletas, con «ahorro de datos» o con conexión 2G/3G). El JavaScript ya va en bloques: la app (~194 kB), three.js (~579 kB, en su propio archivo para que el navegador lo conserve entre versiones) y, bajo demanda, la ventana de Análisis y los cargadores GLTF/Draco. No se divide más porque el 3D es lo primero que se ve.
+- La precarga en reposo de los otros sitios ya existe (`web/src/data/preload.js`: uno a uno, a los 4 s de arrancar y solo si el navegador está libre; se salta en celulares y tabletas, con «ahorro de datos» o con conexión 2G/3G). El JavaScript ya va en bloques: la app (~243 kB), three.js (~582 kB, en su propio archivo para que el navegador lo conserve entre versiones) y, bajo demanda, la ventana de Análisis y los cargadores GLTF/Draco. No se divide más porque el 3D es lo primero que se ve.
