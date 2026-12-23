@@ -56,6 +56,7 @@
   "app.soundOff": "Silenciar sonido",
   "app.attribution": "Datos: NASA LRO/LOLA (PGDA) y efemérides SPICE vía Skyfield. Barker et al. 2021. Imágenes: LROC NAC (NASA/GSFC/Arizona State University) y Blue Marble (NASA Earth Observatory). Modelos 3D: NASA 3D Resources. El horizonte combina el mapa de alturas local de 5 m con el regional de 80 m disponible.",
   "app.loadError": "No se pudieron cargar los datos. Comprueba la conexión.",
+  "app.otherSite": "Elegir otro sitio",
   "app.startError": "No se pudo mostrar la página. Vuelve a intentarlo.",
   "speed.1h": "1 h/s",
   "speed.6h": "6 h/s",

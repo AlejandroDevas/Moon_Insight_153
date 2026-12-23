@@ -56,6 +56,7 @@
   "app.soundOff": "Mute sound",
   "app.attribution": "Data: NASA LRO/LOLA (PGDA) and SPICE ephemerides via Skyfield. Barker et al. 2021. Images: LROC NAC (NASA/GSFC/Arizona State University) and Blue Marble (NASA Earth Observatory). 3D models: NASA 3D Resources. The horizon combines the local 5 m height map with the available regional 80 m one.",
   "app.loadError": "The data could not be loaded. Check the connection.",
+  "app.otherSite": "Choose another site",
   "app.startError": "The page could not be shown. Try again.",
   "speed.1h": "1 h/s",
   "speed.6h": "6 h/s",

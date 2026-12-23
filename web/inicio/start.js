@@ -6,6 +6,7 @@ import '@fontsource/barlow/latin-700.css';
 import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import * as THREE from 'three';
+import { keepForOffline, savedSites } from '../src/offline/keep.js';
 import { moonImages, wantsSmallImages } from './moonImages.js';
 import { createPinch } from './pinch.js';
 import { createSitePicker } from './sitePicker.js';
@@ -13,8 +14,8 @@ import { nearestMarker, spreadMarkers } from './spread.js';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),KEY='inside-moon-153.lang';
 let lang='es';
 try{const q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem(KEY);lang=q==='en'||q==='es'?q:(s==='en'||s==='es'?s:'es');}catch{}
-const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',pick:'Elige un sitio',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['dbl','Dos dedos','acercar'],['tap','Toca un sitio','ver su ficha']],go:'Entrar al sitio',ls:'Sitios de aterrizaje',all:'Ver los # sitios',less:'Ocultar la lista',cl:'Cerrar',co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Comprueba la conexión.',again:'Reintentar',flat:'Tu navegador no puede mostrar la Luna en 3D. Elige un sitio de la lista.',w:'O'},
- en:{t0:'Lunar South Pole',t:'Pick a landing site',pick:'Pick a site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['dbl','Two fingers','zoom'],['tap','Tap a site','see details']],go:'Enter this site',ls:'Landing sites',all:'See the # sites',less:'Hide the list',cl:'Close',co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'The sites could not be loaded. Check the connection.',again:'Try again',flat:'Your browser cannot show the Moon in 3D. Choose a site from the list.',w:'W'}};
+const T={es:{t0:'Polo Sur Lunar',t:'Elige un sitio de aterrizaje',pick:'Elige un sitio',h:[['drag','Arrastra','girar'],['wheel','Rueda','acercar'],['tap','Clic','ver el sitio'],['dbl','Doble clic','entrar']],ht:[['drag','Arrastra','girar'],['dbl','Dos dedos','acercar'],['tap','Toca un sitio','ver su ficha']],go:'Entrar al sitio',ls:'Sitios de aterrizaje',all:'Ver los # sitios',less:'Ocultar la lista',cl:'Cerrar',co:'Coordenadas',key:'Dato clave',sub:'Exploración del Polo Sur Lunar',pl:'Iniciar exploración',err:'No se pudieron cargar los sitios. Comprueba la conexión.',again:'Reintentar',off:'Sin conexión: puedes abrir los sitios que ya visitaste en este dispositivo.',away:'sin guardar',need:'Necesita conexión',flat:'Tu navegador no puede mostrar la Luna en 3D. Elige un sitio de la lista.',w:'O'},
+ en:{t0:'Lunar South Pole',t:'Pick a landing site',pick:'Pick a site',h:[['drag','Drag','rotate'],['wheel','Scroll','zoom'],['tap','Click','see details'],['dbl','Double-click','enter']],ht:[['drag','Drag','rotate'],['dbl','Two fingers','zoom'],['tap','Tap a site','see details']],go:'Enter this site',ls:'Landing sites',all:'See the # sites',less:'Hide the list',cl:'Close',co:'Coordinates',key:'Key data',sub:'Lunar South Pole Exploration',pl:'Start exploring',err:'The sites could not be loaded. Check the connection.',again:'Try again',off:'No connection: you can open the sites you already visited on this device.',away:'not saved',need:'Needs a connection',flat:'Your browser cannot show the Moon in 3D. Choose a site from the list.',w:'W'}};
 const ICON={drag:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',wheel:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>',tap:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',dbl:'<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/>'};
 const BRIEF={
  'site01-connecting-ridge':{es:{k:'POLO SUR · CRESTA DE ALTA ILUMINACIÓN',d:'Hasta ~90 % de luz (LROC); >70 % a 1 m del suelo',b:'Une los bordes de Shackleton y de Gerlache; hay cráteres en sombra permanente cerca.'},en:{k:'SOUTH POLE · HIGHLY ILLUMINATED RIDGE',d:'Up to ~90 % sunlit (LROC); >70 % at 1 m above ground',b:'Links the rims of Shackleton and de Gerlache craters; permanently shadowed craters nearby.'}},
@@ -62,7 +63,8 @@ mg.add(moon);
 sc.add(mg);const dl=new THREE.DirectionalLight(0xffffff,3.2);dl.position.set(30,12,40);sc.add(dl,new THREE.AmbientLight(0xdbe4ff,.5));
 /* Misma convención de la textura: longitud 0 en +x, el este hacia -z */
 const ll=(la,lo)=>{const f=(90-la)*Math.PI/180,t=(lo+180)*Math.PI/180;return new THREE.Vector3(-Math.sin(f)*Math.cos(t),Math.cos(f),Math.sin(f)*Math.sin(t));};
-let S=[],failed=false;
+let S=[],failed=false,saved=null; /* saved: without a connection, the ids of the sites kept on this device; null with one */
+const away=i=>saved!==null&&!saved.has(S[i].id);
 const picks=[];
 const addMarkers=()=>S.forEach((s,i)=>{const v=ll(s.info.lat_deg,s.info.lon_deg);
  const r=new THREE.Mesh(new THREE.RingGeometry(.16,.22,32),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
@@ -77,11 +79,14 @@ async function loadSites(){failed=false;texts();
   S=list.map((s,i)=>({id:s.id,info:infos[i]}));addMarkers();}catch(e){console.error(e);failed=true;}
  texts();if(flat&&!failed)picker.open();}
 $('errRetry').onclick=loadSites;
+/* Does the server answer? `no-store` goes past what this device keeps (offline/worker.js) */
+async function checkConnection(){try{await fetch('../sites/index.json',{cache:'no-store'});saved=null;}catch{saved=await savedSites();}texts();}
+addEventListener('online',checkConnection);addEventListener('offline',checkConnection);
 /* HOME_Z: how close the camera stays while choosing, near enough for the rings around the pole to come apart */
 /* overPole: the pole in front, where the sites are; it holds until the visitor drags */
 const overPole=()=>({rx:-1.5,ry:mg.rotation.y}),HOME_Z=17,picker=createSitePicker($('sites'),{onSelect:i=>select(i),toggle:$('all'),onToggle:()=>layout()});
-function texts(){const L=T[lang];$('err').hidden=!failed;$('errText').textContent=L.err;$('errRetry').textContent=L.again;$('all').hidden=!S.length;$('note').hidden=!flat;$('note').textContent=L.flat;document.documentElement.lang=lang;document.title='Moon Insight 153 · '+L.pick;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;$('go').textContent=L.go;$('x').setAttribute('aria-label',L.cl);$('sites').setAttribute('aria-label',L.ls);
- S.forEach(s=>s.tag.lastChild.textContent=' · '+s.info.sign[lang].title);picker.render(S.map(s=>s.info.sign[lang].title),{show:L.all.replace('#',S.length),hide:L.less});if(sel>=0)fill(sel);layout();}
+function texts(){const L=T[lang];$('err').hidden=!failed;$('errText').textContent=L.err;$('errRetry').textContent=L.again;$('all').hidden=!S.length;$('note').hidden=!flat&&(!saved||failed);$('note').textContent=saved?L.off:L.flat;document.documentElement.lang=lang;document.title='Moon Insight 153 · '+L.pick;$('t0').textContent=L.t0;$('t1').textContent=L.t;$('hints').innerHTML=(matchMedia('(hover:none)').matches?L.ht:L.h).map(([i,k,v])=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg><span><b>${k}</b> · ${v}</span></li>`).join('');$('introS').textContent=L.sub;$('play').setAttribute('aria-label',L.pl);$('iCk').textContent=L.co;$('iDk').textContent=L.key;$('x').setAttribute('aria-label',L.cl);$('sites').setAttribute('aria-label',L.ls);
+ S.forEach(s=>s.tag.lastChild.textContent=' · '+s.info.sign[lang].title);picker.render(S.map(s=>s.info.sign[lang].title),{show:L.all.replace('#',S.length),hide:L.less},S.map((_,i)=>away(i)?L.away:''));if(sel>=0)fill(sel);layout();}
 mg.rotation.set(-.35,.5,0);cam.position.set(0,0,40);
 let sel=-1,tgt=null,zoomT=40,down=null,moved=false,started=false;const sp=new THREE.Vector3(),rc=new THREE.Raycaster(),m2=new THREE.Vector2();
 /* the numbers are pushed apart when they would cover each other, with a line to the true place; NUM_GAP also leaves each one room for a finger */
@@ -89,12 +94,12 @@ const NUM_GAP=44;
 function hit(e){const n=nearestMarker(S.map(s=>s.at),e.clientX,e.clientY,NUM_GAP/2);if(n>=0)return n;m2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(m2,cam);const h=rc.intersectObjects([moon,...picks])[0];return h&&h.object.userData.i!==undefined?h.object.userData.i:-1;}
 function fill(i){const s=S[i],d=s.info,g=d.sign[lang],br=(BRIEF[s.id]||{})[lang]||{k:'',d:'—',b:g.body.split('. ')[0]+'.'};
  $('iK').textContent=br.k;$('iK').style.display=br.k?'inline-block':'none';$('iN').textContent=g.title;
- $('iC').textContent=Math.abs(d.lat_deg).toFixed(2)+'° S, '+Math.abs(d.lon_deg).toFixed(2)+'° '+(d.lon_deg<0?T[lang].w:'E');$('iD').textContent=br.d;$('iB').textContent=br.b;}
+ $('iC').textContent=Math.abs(d.lat_deg).toFixed(2)+'° S, '+Math.abs(d.lon_deg).toFixed(2)+'° '+(d.lon_deg<0?T[lang].w:'E');$('iD').textContent=br.d;$('iB').textContent=br.b;$('go').disabled=away(i);$('go').textContent=away(i)?T[lang].need:T[lang].go;}
 function select(i){sel=i;const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=11.6;fill(i);$('info').style.display='block';document.body.classList.add('chosen');picker.select(i);layout();}
 /* Entering a site: the camera dives towards it while the screen fades to the colour of the app's loading screen, so the
    two pages read as one movement (no animation for those who asked for less motion) */
 let leaving=false;
-const enter=i=>{if(leaving)return;leaving=true;try{localStorage.setItem(KEY,lang);}catch{}
+const enter=i=>{if(leaving||away(i))return;leaving=true;try{localStorage.setItem(KEY,lang);}catch{}
  const go='../index.html?site='+encodeURIComponent(S[i].id)+'&lang='+lang;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=go;return;}
  const v=ll(S[i].info.lat_deg,S[i].info.lon_deg);tgt={rx:Math.atan2(v.y,Math.hypot(v.x,v.z)),ry:Math.atan2(-v.x,v.z)};zoomT=10.4;
@@ -158,3 +163,5 @@ function orbitStep(t){ORB.forEach(o=>{const m=o.phase+t/o.period*Math.PI*2,p=o.a
  rd.render(sc,cam);requestAnimationFrame(tick);})();
 $('play').onclick=startPlay;$('play').focus();
 loadSites();
+checkConnection();
+if(import.meta.env.PROD)addEventListener('load',()=>keepForOffline('../sw.js'));

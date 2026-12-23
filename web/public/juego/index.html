@@ -6,6 +6,7 @@
     <title>Misión Rescate Lunar: Polo Sur</title>
     <meta name="description" content="Un juego sobre el polo sur de la Luna: ayuda a la tripulación a completar cinco misiones con tu astronauta y su rover.">
     <link rel="icon" type="image/svg+xml" href="../icon.svg">
+    <link rel="manifest" href="../manifest.webmanifest">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png">
     <meta name="theme-color" content="#090909">
     <!-- what messaging apps and social networks show for the link; they need full addresses -->
@@ -3372,6 +3373,8 @@
         offerSavedGame();
 
         window.onload = function () {
+            // guarda la página para abrirla sin conexión (web/src/offline/worker.js); no existe en modo desarrollo
+            navigator.serviceWorker?.register('../sw.js').catch(() => {});
             requestAnimationFrame(gameLoop);
         };
     </script>
