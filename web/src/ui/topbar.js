@@ -1,7 +1,9 @@
 import { siteName } from '../data/siteName.js';
 import { setLocale, t } from '../i18n.js';
+import { compareWith } from '../panel/compare.js';
 import { icon } from './icons.js';
 import { nextQualityMode } from '../scene/quality.js';
+import { isTouchDevice } from '../scene/touchControls.js';
 import { buildUrlSearch } from '../urlState.js';
 import { attachMenu, attachPopover } from './menu.js';
 import { watchPhone } from './phone.js';
@@ -185,13 +187,27 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     const { scenarios } = store.get();
     const turningOn = !scenarios.B;
     // comparing is done in the planner, so switching it on shows the planner
-    store.set({ scenarios: { A: scenarios.A, B: turningOn ? { ...scenarios.A } : null }, ...(turningOn ? { panelOpen: true } : {}) });
+    store.set({ scenarios: { A: scenarios.A, B: turningOn ? compareWith(scenarios.A, siteList, sites) : null }, ...(turningOn ? { panelOpen: true } : {}) });
   });
   const tutorialItem = menuItem('tutorial-open', 'menuitem', () => tutorial?.open());
   const qualityItem = menuItem('quality-cycle', 'menuitem', () => store.set({ quality: nextQualityMode(store.get().quality ?? 'auto') }));
+  // a phone has its own menu to send a link (messages, mail...); on a computer copying it is quicker
+  const sharesNatively = () => typeof navigator.share === 'function' && isTouchDevice();
   const shareItem = menuItem('share-link', 'menuitem', async () => {
+    const state = store.get();
+    if (sharesNatively()) {
+      const { siteId, timeMs } = state.scenarios.A;
+      const name = siteName(siteList.find((entry) => entry.id === siteId), sites);
+      const date = `${new Date(timeMs).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+      try {
+        await navigator.share({ title: t('app.title'), text: `${name} · ${date}`, url: shareLink(state) });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return; // the visitor closed it
+      }
+    }
     try {
-      await navigator.clipboard.writeText(shareLink(store.get()));
+      await navigator.clipboard.writeText(shareLink(state));
       showToast(t('ui.shareDone'));
     } catch {
       showToast(t('ui.shareFail')); // no clipboard (an insecure page, or the browser said no)
@@ -298,7 +314,7 @@ export function createTopBar(store, { analysis, sites, siteList, audioCue, tutor
     compare.text.textContent = state.scenarios.B ? t('app.compareOff') : t('app.compare');
     compare.item.setAttribute('aria-checked', String(Boolean(state.scenarios.B)));
     qualityItem.text.textContent = t('ui.menuQuality', { mode: t(`quality.${state.quality ?? 'auto'}`) });
-    shareItem.text.textContent = t('ui.menuShare');
+    shareItem.text.textContent = t(sharesNatively() ? 'ui.menuShareTo' : 'ui.menuShare');
     tutorialItem.text.textContent = t('ui.menuTutorial');
   }
 

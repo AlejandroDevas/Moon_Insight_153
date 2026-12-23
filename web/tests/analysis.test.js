@@ -22,14 +22,14 @@ const siteList = [
   { id: 'dark', name: 'Dark' },
 ];
 
-function setup() {
+function setup(options) {
   const store = createStore({
     scenarios: { A: { siteId: 'sunny', timeMs: T0 + 2 * HOUR }, B: null },
     windowMs: 24 * HOUR,
     thresholds: { ...DEFAULT_THRESHOLDS },
     locale: 'es',
   });
-  const analysis = createAnalysis(store, siteList, sites);
+  const analysis = createAnalysis(store, siteList, sites, options);
   return { store, analysis };
 }
 
@@ -203,5 +203,46 @@ describe('the Analysis window on a phone', () => {
     analysis.open();
     analysis.close();
     expect(changes).toEqual([true, false]);
+  });
+});
+
+describe('the best windows are still to come', () => {
+  const DAY = 24 * HOUR;
+  const starts = (analysis) => [...analysis.el.querySelectorAll('[data-testid="best-windows"] tbody tr td:first-child')].map((cell) => Date.parse(cell.textContent.replace(' UTC', 'Z').replace(' ', 'T')));
+
+  test('none starts before today, and the text says from when they are searched', () => {
+    const now = T0 + 3 * DAY + 0.5 * HOUR;
+    const { analysis } = setup({ now: () => now });
+    analysis.open();
+    expect(starts(analysis).length).toBeGreaterThan(0);
+    for (const start of starts(analysis)) expect(start).toBeGreaterThanOrEqual(now);
+    expect(analysis.el.querySelector('.analysis-help').textContent).toContain('entre 2026-01-04 y');
+  });
+
+  test('before the data begins, or once it has run out, the whole of it is searched', () => {
+    for (const now of [T0 - 10 * DAY, T0 + 400 * DAY]) {
+      const { analysis } = setup({ now: () => now });
+      analysis.open();
+      expect(starts(analysis)[0]).toBe(T0);
+      expect(analysis.el.querySelector('.analysis-help').textContent).toContain('entre 2026-01-01 y');
+      analysis.dispose();
+    }
+  });
+});
+
+describe('shortcuts to the parts of the window', () => {
+  const chips = (analysis) => [...analysis.el.querySelectorAll('.analysis-nav button')];
+
+  test('there is one per part, named in the active language, and each goes to its own', () => {
+    const { analysis } = setup();
+    const went = [];
+    Element.prototype.scrollIntoView = function () { went.push(this.dataset.part); };
+    analysis.open();
+    expect(analysis.el.querySelector('.analysis-nav').getAttribute('aria-label')).toBe('Ir a');
+    expect(chips(analysis).map((chip) => chip.textContent)).toEqual(['Ventanas', 'Calendario', 'Cielo', 'Sitios']);
+    for (const chip of chips(analysis)) chip.click();
+    expect(went).toEqual(['best', 'calendar', 'sky', 'compare']);
+    expect(document.activeElement.textContent).toMatch(/^Comparación/); // a screen reader goes on from there
+    delete Element.prototype.scrollIntoView;
   });
 });

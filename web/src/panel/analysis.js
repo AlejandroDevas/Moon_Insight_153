@@ -49,9 +49,15 @@ function field(labelText, control) {
   return label;
 }
 
-function section(titleKey, helpText) {
+/** The parts of the window, in order, with the name of their shortcut. */
+const PARTS = [['best', 'analysis.navBest'], ['calendar', 'analysis.navCalendar'], ['sky', 'analysis.navSky'], ['compare', 'analysis.navCompare']];
+
+function section(part, helpText) {
   const wrap = el('section', 'analysis-section');
-  wrap.append(el('h3', '', t(titleKey)));
+  wrap.dataset.part = part;
+  const heading = el('h3', '', t(`analysis.${part}`));
+  heading.tabIndex = -1; // the shortcuts leave the focus here
+  wrap.append(heading);
   if (helpText) wrap.append(el('p', 'analysis-help', helpText));
   return wrap;
 }
@@ -76,11 +82,15 @@ function labelCells(table) {
 
 /* ---------- best landing windows ---------- */
 
-function renderBest(site, state, thresholds, onPick) {
+/** Only windows still to come, from `now` on; all of them once the data has run out. */
+function renderBest(site, state, thresholds, now, onPick) {
   const eph = site.eph;
   const lastMs = eph.startMs + (eph.count - 1) * eph.stepMs;
-  const wrap = section('analysis.best', t('analysis.bestHelp', { from: dateText(eph.startMs), to: dateText(lastMs), count: BEST_COUNT }));
-  const windows = bestWindows(site, { stayMs: state.stayMs, count: BEST_COUNT, thresholds });
+  const search = (fromMs) => ({ fromMs, windows: bestWindows(site, { stayMs: state.stayMs, fromMs, count: BEST_COUNT, thresholds }) });
+  let found = search(Math.max(eph.startMs, now));
+  if (!found.windows.length) found = search(eph.startMs);
+  const { fromMs, windows } = found;
+  const wrap = section('best', t('analysis.bestHelp', { from: dateText(fromMs), to: dateText(lastMs), count: BEST_COUNT }));
   if (!windows.length) {
     wrap.append(el('p', 'analysis-help', t('analysis.noWindows')));
     return wrap;
@@ -126,7 +136,7 @@ function renderBest(site, state, thresholds, onPick) {
 
 /** `stacked` (a phone) puts the Earth under the Sun: side by side, the text would shrink to half its size. */
 function renderCalendar(site, state, stacked) {
-  const wrap = section('analysis.calendar', t('analysis.calendarHelp'));
+  const wrap = section('calendar', t('analysis.calendarHelp'));
   const calendar = lightCalendar(site, state.startMs, CALENDAR_DAYS);
   const CELL_W = 9;
   const CELL_H = 8;
@@ -188,7 +198,7 @@ const SKY_EL_MAX = 30;
 const SKY_EL_MIN = -5;
 
 function renderSky(site, state) {
-  const wrap = section('analysis.sky', t('analysis.skyHelp'));
+  const wrap = section('sky', t('analysis.skyHelp'));
   const SIZE = 340;
   const C = SIZE / 2;
   const R = C - 24;
@@ -278,7 +288,7 @@ export function comparisonCsv(rows, windowMs) {
 }
 
 const compareSection = (state) =>
-  section('analysis.compare', t('analysis.compareHelp', { days: (state.stayMs / DAY_MS).toString().replace('.', getLocale() === 'es' ? ',' : '.') }));
+  section('compare', t('analysis.compareHelp', { days: (state.stayMs / DAY_MS).toString().replace('.', getLocale() === 'es' ? ',' : '.') }));
 
 /** In place of the comparison while the data of some site is missing: how many have arrived, or that some could not. */
 function renderComparePending(siteList, sites, state, onRetry) {
@@ -352,9 +362,9 @@ function renderComparison(siteList, sites, state, thresholds) {
  * @param {{get(): object, set(p: object): void, subscribe(fn: Function): () => void}} store
  * @param {Array<{id: string, name: string}>} siteList
  * @param {Map<string, object>} sites
- * @param {{onOpenChange?: (open: boolean) => void}} [options]
+ * @param {{onOpenChange?: (open: boolean) => void, now?: () => number}} [options]
  */
-export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
+export function createAnalysis(store, siteList, sites, { onOpenChange, now = Date.now } = {}) {
   const overlay = el('div', 'analysis');
   overlay.hidden = true;
   overlay.dataset.testid = 'analysis';
@@ -401,7 +411,7 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
     close_.type = 'button';
     close_.dataset.testid = 'analysis-close';
     close_.addEventListener('click', close);
-    header.append(heading, close_);
+    header.append(heading, close_, renderNav());
 
     const siteSelect = el('select');
     siteSelect.dataset.testid = 'analysis-site';
@@ -431,13 +441,32 @@ export function createAnalysis(store, siteList, sites, { onOpenChange } = {}) {
     renderBody();
   }
 
+  /** Shortcuts to the parts of the window: on a phone, one after another, they are several screens long. */
+  function renderNav() {
+    const nav = el('nav', 'analysis-nav');
+    nav.setAttribute('aria-label', t('analysis.nav'));
+    for (const [part, key] of PARTS) {
+      const chip = el('button', '', t(key));
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        const target = body.querySelector(`[data-part="${part}"]`);
+        if (!target) return; // still waiting for the data
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        target.querySelector('h3').focus({ preventScroll: true });
+        target.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      });
+      nav.append(chip);
+    }
+    return nav;
+  }
+
   function renderBody() {
     const site = sites.get(state.siteId);
     const grid = el('div', 'analysis-grid');
     gridReady = hasLight(site);
-    if (gridReady) grid.append(renderBest(site, state, store.get().thresholds, pick), renderCalendar(site, state, phone), renderSky(site, state));
+    if (gridReady) grid.append(renderBest(site, state, store.get().thresholds, now(), pick), renderCalendar(site, state, phone), renderSky(site, state));
     else {
-      const wrap = section('analysis.best');
+      const wrap = section('best');
       wrap.append(renderLoadStatus({ id: 'light', text: t(failed ? 'light.failed' : 'light.loading'), onRetry: failed ? loadSites : null }));
       grid.append(wrap);
     }

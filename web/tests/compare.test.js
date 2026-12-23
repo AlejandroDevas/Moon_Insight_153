@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { diffClass, diffMetrics, renderDiff } from '../src/panel/compare.js';
+import { diffClass, diffMetrics, renderDiff, compareWith } from '../src/panel/compare.js';
 
 const HOUR = 3_600_000;
 const metrics = (over = {}) => ({
@@ -49,5 +49,23 @@ describe('renderDiff', () => {
     expect(cell('longestDarkMs').textContent).toBe('+2 h');
     expect(cell('longestDarkMs').classList.contains('worse')).toBe(true);
     expect(cell('longestEarthGapMs').textContent).toBe('−3 h');
+  });
+});
+
+describe('what is compared at first', () => {
+  const list = ['a', 'b', 'c'].map((id) => ({ id, name: id }));
+  const sites = (...loaded) => new Map(list.map(({ id }) => [id, { eph: loaded.includes(id) ? { sunEl: [] } : {} }]));
+  const A = { siteId: 'b', timeMs: 5 };
+
+  test('another site on the same date', () => {
+    expect(compareWith(A, list, sites('a', 'b', 'c'))).toEqual({ siteId: 'c', timeMs: 5 });
+    expect(compareWith({ ...A, siteId: 'c' }, list, sites('a', 'b', 'c')).siteId).toBe('a');
+  });
+  test('one whose data is already here, if there is any', () => {
+    expect(compareWith(A, list, sites('a', 'b')).siteId).toBe('a');
+    expect(compareWith(A, list, sites('b')).siteId).toBe('c');
+  });
+  test('the same site when there is no other', () => {
+    expect(compareWith(A, [list[1]], sites('b'))).toEqual(A);
   });
 });

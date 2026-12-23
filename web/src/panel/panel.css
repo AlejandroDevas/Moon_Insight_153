@@ -104,7 +104,20 @@ details > summary { cursor: pointer; color: var(--sun); font-size: 13px; font-we
   .app.compare-open .scenario { padding: 14px; }
   .app.compare-open .controls { grid-template-columns: minmax(0, 1fr); }
   .app.compare-open .controls > .field:nth-child(3), .app.compare-open .controls details, .app.compare-open .range-warning { grid-column: 1; }
-  .app.compare-open .countdowns { grid-template-columns: minmax(0, 1fr); }
+  .app.compare-open .countdowns { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+  /* both scenarios share their rows, so that each figure is beside the one it is compared with */
+  .app.compare-open .scenario { display: grid; grid-row: span 10; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; align-content: start; row-gap: 12px; }
+  .app.compare-open .scenario-card { display: contents; }
+  .app.compare-open .scenario-name { grid-row: 1; }
+  .app.compare-open .controls { grid-row: 2; align-self: start; } /* A has two controls more */
+  .app.compare-open .card-title, .app.compare-open .load-status { grid-row: 3; grid-column: 1; }
+  .app.compare-open .scenario .verdict { grid-row: 4; }
+  .app.compare-open .verdict-reasons { grid-row: 5; }
+  .app.compare-open .countdowns { grid-row: 6; }
+  .app.compare-open .stats { grid-row: 7; }
+  .app.compare-open .note { grid-row: 8; }
+  .app.compare-open .timeline { grid-row: 9; }
+  .app.compare-open .diffs { grid-row: 10; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,6 +134,8 @@ details > summary { cursor: pointer; color: var(--sun); font-size: 13px; font-we
 .analysis-link { min-height: 30px; padding: 4px 10px; color: var(--sun); }
 .analysis-close:hover, .analysis-link:hover { border-color: var(--sun); background: var(--surface-raised); }
 .analysis-close:focus-visible, .analysis-link:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+.analysis-nav { display: none; }
+.analysis-section h3:focus { outline: none; }
 .analysis-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .analysis-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 .analysis-section { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -192,6 +207,12 @@ body.analysis-open { overflow: hidden; }
   .analysis-header { position: sticky; top: 0; z-index: 2; align-items: center; margin: 0 -14px 14px; padding: calc(8px + var(--safe-t, 0px)) 14px 8px; border-bottom: 1px solid var(--border); background: var(--bg); }
   .analysis-header h2 { font-size: 1.35rem; }
   .analysis-close { flex: none; }
+  .analysis-header { flex-wrap: wrap; gap: 8px 12px; }
+  .analysis-header h2 { flex: 1; min-width: 0; }
+  .analysis-nav { display: flex; flex: 1 0 100%; gap: 6px; }
+  .analysis-nav button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text); font: 500 14px var(--font-ui); cursor: pointer; }
+  .analysis-nav button:focus-visible { outline: 2px solid var(--sun); outline-offset: 1px; }
+  .analysis-section { scroll-margin-top: calc(124px + var(--safe-t, 0px)); }
   .analysis-close, .analysis-link { min-height: 44px; padding: 0 16px; font-size: 14px; }
   .analysis-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .analysis-section { padding: 14px 12px; overflow-x: visible; }
@@ -220,6 +241,18 @@ body.analysis-open { overflow: hidden; }
 }
 
 /* the drawings shrink with the screen, so their text starts larger on the narrowest phones */
+/* comparing on a phone held sideways: the two columns of a computer, in the order of a phone */
+@media (min-width: 760px) and (max-height: 520px) {
+  .app.compare-open :is(.card-title, .load-status) { grid-row: 2; }
+  .app.compare-open .scenario .verdict { grid-row: 3; }
+  .app.compare-open .verdict-reasons { grid-row: 4; }
+  .app.compare-open .countdowns { grid-row: 5; }
+  .app.compare-open .controls { grid-row: 6; }
+  .app.compare-open .timeline { grid-row: 7; }
+  .app.compare-open .stats { grid-row: 8; }
+  .app.compare-open .note { grid-row: 9; }
+}
+
 @media (max-width: 374px) {
   .chart-label { font-size: 13px; }
   .analysis-sky .chart-label { font-size: 15.5px; }

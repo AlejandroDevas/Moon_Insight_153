@@ -1,3 +1,4 @@
+import { hasLight } from '../data/siteData.js';
 import { formatDuration, t } from '../i18n.js';
 
 const MINUS = '−';
@@ -8,6 +9,16 @@ const FIELDS = [
   { key: 'longestDarkMs', label: 'card.longestDark', kind: 'duration', better: 'down' },
   { key: 'longestEarthGapMs', label: 'card.longestEarthGap', kind: 'duration', better: 'down' },
 ];
+
+/**
+ * What scenario A is compared with at first: another site on the same date, the next of the list, and rather one whose
+ * data is already here (it shows at once, also without a connection).
+ */
+export function compareWith(scenario, siteList, sites) {
+  const at = siteList.findIndex(({ id }) => id === scenario.siteId);
+  const others = [...siteList.slice(at + 1), ...siteList.slice(0, at)].map(({ id }) => id);
+  return { ...scenario, siteId: others.find((id) => hasLight(sites.get(id))) ?? others[0] ?? scenario.siteId };
+}
 
 /** b - a for the four fields that can be compared across scenarios. */
 export function diffMetrics(a, b) {
